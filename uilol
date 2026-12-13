@@ -1312,7 +1312,7 @@ function UI:_BuildWindow(Config, startup)
         Screen = UIScreen,
         Author = Config.Author or nil,
         Icon = Config.Icon or nil,
-        BrandIcon = Config.BrandIcon or "rbxassetid://137134342951348",
+        BrandIcon = Config.BrandIcon or "rbxassetid://87539975288843",
         ToggleKey = Config.ToggleKey or Enum.KeyCode.RightShift,
         Transparent = Config.Transparent or false,
         Theme = Config.Theme or "Dark",
