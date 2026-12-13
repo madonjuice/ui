@@ -3781,7 +3781,7 @@ function UI:_BuildWindow(Config, startup)
             Inner.Size = UDim2.new(1, -64, 0, 0)
 
             local touch = UserInputService.TouchEnabled
-            local toggleWidth, toggleHeight = touch and (Window.Layout == "Compact" and 44 or 40) or (Window.Layout == "Compact" and 34 or 39), touch and (Window.Layout == "Compact" and 24 or 22) or (Window.Layout == "Compact" and 18 or 20)
+            local toggleWidth, toggleHeight = touch and (Window.Layout == "Compact" and 48 or 40) or (Window.Layout == "Compact" and 40 or 39), touch and (Window.Layout == "Compact" and 26 or 22) or (Window.Layout == "Compact" and 22 or 20)
             local knobSize = toggleHeight - 4
             local ToggleV = VexUI:Create("Frame", {
                 Parent = ToggleFrame,
@@ -6151,6 +6151,7 @@ function UI:_BuildWindow(Config, startup)
     if Window.Layout == "Compact" then
         Window.NavigationStyle = "Bottom"
         Window.IconStyle = "Lucide"
+        Window.ComponentStyle = "Solid"
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
         Main.BackgroundTransparency = 0
@@ -6311,7 +6312,7 @@ function UI:_BuildWindow(Config, startup)
             local frame, title, selected = tab.NavigationFrame, tab.NavigationTitle, tab.Selected
             local subpage, inHeader = tab.NavigationGroup ~= nil, tab.Pinned
             local showLabel = not inHeader and (subpage or selected or self.Size.X.Offset >= 600)
-            local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 6.5 + 44, 76, 190) or 44)
+            local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 7.5 + 54, 88, 216) or 44)
             frame.Size = UDim2.fromOffset(width, inHeader and 28 or 32)
             frame.ZIndex = 203
             frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
@@ -6319,6 +6320,7 @@ function UI:_BuildWindow(Config, startup)
             Utility:TweenObject(frame, {BackgroundTransparency = selected and 0 or tab.Hovered and 0.6 or 1}, 0.14)
             VexUI:AddThemeObject(frame, {BackgroundColor3 = "NavSelected|ElementColor"})
             title.Visible = showLabel
+            title.TextTruncate = subpage and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
             title.Text = tab.Title; title.TextSize = 11; title.TextTransparency = 0; title.ZIndex = 205
             title.UIPadding.PaddingLeft = UDim.new(0, subpage and 34 or 38)
             VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or (subpage and "Muted" or "NavIcon|Text")})
