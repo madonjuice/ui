@@ -165,6 +165,8 @@ for name, theme in pairs(VexUI.Themes) do
         Forest = Color3.fromRGB(158, 207, 139),
         Amethyst = Color3.fromRGB(188, 163, 235),
     })[name]
+    theme.ToolbarIcon = theme.Text
+    theme.NavIcon = theme.Text:Lerp(theme.Background, 0.12)
     theme.GlassPanel = theme.ElementColor:Lerp(theme.Accent, 0.14)
     theme.GlassEdge = theme.Accent:Lerp(theme.Text, 0.42)
     theme.Muted = theme.Text:Lerp(theme.Background, 0.35)
@@ -1920,77 +1922,100 @@ function UI:_BuildWindow(Config, startup)
         Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitHeaderAccent)
         fitHeaderAccent()
     end
-    local function DrawHeaderIcon(parent, icon, size, zIndex)
+    local function DrawHeaderIcon(parent, icon, size, zIndex, colorRole)
+        local tint = colorRole or "Muted"
+        local unit = size / 16
         local canvas = VexUI:Create("Frame", {
             Parent = parent, Name = "AeroIcon", BackgroundTransparency = 1,
             Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2),
             Size = UDim2.fromOffset(size, size), ZIndex = zIndex or parent.ZIndex + 1,
         })
         local function line(x1, y1, x2, y2, thickness)
-            local dx, dy = x2 - x1, y2 - y1
+            local dx, dy = (x2 - x1) * unit, (y2 - y1) * unit
+            local width = (thickness or 1.6) * unit
             return VexUI:Create("Frame", {
-                Parent = canvas, BorderSizePixel = 0,
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
-                Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), thickness or 1.6),
+                Parent = canvas, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromOffset((x1 + x2) * unit / 2, (y1 + y2) * unit / 2),
+                Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + width, width),
                 Rotation = math.deg(math.atan2(dy, dx)), ZIndex = canvas.ZIndex + 1,
-                ThemeID = {BackgroundColor3 = "Muted"},
+                ThemeID = {BackgroundColor3 = tint},
             }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
         end
         local function circle(x, y, radius, filled)
             local shape = VexUI:Create("Frame", {
                 Parent = canvas, BorderSizePixel = 0,
-                Position = UDim2.fromOffset(x - radius, y - radius),
-                Size = UDim2.fromOffset(radius * 2, radius * 2),
-                BackgroundTransparency = filled and 0 or 1,
-                ZIndex = canvas.ZIndex + 1,
-                ThemeID = {BackgroundColor3 = "Muted"},
+                Position = UDim2.fromOffset((x - radius) * unit, (y - radius) * unit),
+                Size = UDim2.fromOffset(radius * 2 * unit, radius * 2 * unit),
+                BackgroundTransparency = filled and 0 or 1, ZIndex = canvas.ZIndex + 1,
+                ThemeID = {BackgroundColor3 = tint},
             }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
-            if not filled then VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6, ThemeID = {Color = "Muted"}}) end
+            if not filled then VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6 * unit, ThemeID = {Color = tint}}) end
             return shape
         end
         local function box(x, y, width, height, radius)
             local shape = VexUI:Create("Frame", {
                 Parent = canvas, BorderSizePixel = 0, BackgroundTransparency = 1,
-                Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height),
+                Position = UDim2.fromOffset(x * unit, y * unit), Size = UDim2.fromOffset(width * unit, height * unit),
                 ZIndex = canvas.ZIndex + 1,
-            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, radius or 2)})})
-            VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6, ThemeID = {Color = "Muted"}})
+            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, (radius or 2) * unit)})})
+            VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6 * unit, ThemeID = {Color = tint}})
             return shape
         end
-        local mid = size / 2
-        if icon == "x" then
-            line(3, 3, size - 3, size - 3); line(size - 3, 3, 3, size - 3)
-        elseif icon == "minus" then
-            line(3, mid, size - 3, mid)
-        elseif icon == "home" then
-            line(2, 6, 7, 2, 1.4); line(7, 2, 12, 6, 1.4)
-            line(3, 6, 3, 12, 1.4); line(11, 6, 11, 12, 1.4)
-            line(3, 12, 11, 12, 1.4)
-            line(6, 12, 6, 8, 1.4); line(6, 8, 8, 8, 1.4); line(8, 8, 8, 12, 1.4)
-        elseif icon == "search" then
-            circle(6, 6, 4); line(9, 9, size - 2, size - 2)
-        elseif icon == "palette" then
-            circle(mid, mid, mid - 2)
-            circle(5, 5, 1.1, true); circle(9, 4, 1.1, true)
-            circle(4, 9, 1.1, true); circle(9, 10, 1.1, true)
-        elseif icon == "settings" then
-            circle(mid, mid, 4); circle(mid, mid, 1.4, true)
-            line(mid, 1, mid, 3); line(mid, size - 3, mid, size - 1)
-            line(1, mid, 3, mid); line(size - 3, mid, size - 1, mid)
-        elseif icon == "cloud" then
-            circle(5, 8, 3); circle(9, 6, 4)
-            line(3, 11, size - 2, 11)
-        elseif icon == "messages-square" then
-            box(2, 2, 9, 8, 2); box(5, 5, 8, 8, 2)
-            line(5, 10, 3, 12); line(10, 13, 12, 14)
-        elseif icon == "message-circle" then
-            circle(mid, mid - 1, mid - 2)
-            line(4, size - 3, 2, size - 1)
-        else
-            box(2, 2, size - 4, size - 5, 4)
-            line(5, size - 3, 7, size - 5)
+        local function path(points, closed, thickness)
+            for i = 2, #points do line(points[i-1][1], points[i-1][2], points[i][1], points[i][2], thickness) end
+            if closed then line(points[#points][1], points[#points][2], points[1][1], points[1][2], thickness) end
         end
+        local function curve(x1,y1,c1x,c1y,c2x,c2y,x2,y2)
+            local px,py=x1,y1
+            for i=1,10 do
+                local t=i/10;local q=1-t
+                local x=q*q*q*x1+3*q*q*t*c1x+3*q*t*t*c2x+t*t*t*x2
+                local y=q*q*q*y1+3*q*q*t*c1y+3*q*t*t*c2y+t*t*t*y2
+                line(px,py,x,y);px,py=x,y
+            end
+        end
+        if icon == "x" then line(3,3,13,13);line(13,3,3,13)
+        elseif icon == "minus" then line(3,8,13,8)
+        elseif icon == "home" then
+            path({{2,7},{8,2},{14,7}},false)
+            path({{4,7},{4,14},{12,14},{12,7}},false)
+            path({{6.5,14},{6.5,10},{9.5,10},{9.5,14}},false)
+        elseif icon == "search" then circle(6.5,6.5,4);line(9.5,9.5,14,14)
+        elseif icon == "palette" then
+            circle(8,8,6)
+            circle(5,5,0.8,true);circle(9,4.5,0.8,true);circle(4.5,9,0.8,true);circle(9.5,10.5,1.1,true)
+        elseif icon == "settings" then
+            local points={}
+            for i=0,31 do
+                local angle=i*math.pi/16-math.pi/2
+                local radius=(i%4<2) and 6.7 or 5.2
+                points[#points+1]={8+math.cos(angle)*radius,8+math.sin(angle)*radius}
+            end
+            path(points,true,1.25);circle(8,8,2.25)
+        elseif icon == "cloud" then
+            curve(4,13,0.5,13,0.5,8.5,4,8)
+            curve(4,8,3,2.5,10.5,1.5,12,7)
+            curve(12,7,16,6.5,16,13,12,13)
+            line(12,13,4,13)
+        elseif icon == "messages-square" then
+            box(1.5,2,10,8,1.8);line(4,10,2.5,12)
+            path({{7,12.5},{10.5,12.5},{13.5,15},{13.5,7},{12,7}},false)
+        elseif icon == "message-circle" then circle(8,7,6);line(4,12,2,15)
+        elseif icon == "ruler" then
+            path({{2,10},{10,2},{14,6},{6,14}},true)
+            line(4.5,7.5,6.5,9.5);line(7,5,9,7);line(9.5,2.5,11.5,4.5)
+        elseif icon == "gamepad" then
+            path({{4,5},{12,5},{14,7},{15,12},{13,14},{10,11},{6,11},{3,14},{1,12},{2,7}},true,1.4)
+            line(4.5,7,4.5,10,1.3);line(3,8.5,6,8.5,1.3)
+            circle(10.5,7.8,0.7,true);circle(12.3,9.6,0.7,true)
+        elseif icon == "user" then
+            circle(8,4.5,2.5)
+            path({{3,14},{3,12},{5.5,9.5},{10.5,9.5},{13,12},{13,14}},false)
+        elseif icon == "sliders" then
+            line(2,4,4,4);line(8,4,14,4);circle(6,4,2)
+            line(2,8,8,8);line(12,8,14,8);circle(10,8,2)
+            line(2,12,3,12);line(7,12,14,12);circle(5,12,2)
+        else box(2,2,12,12,2);line(8,2,8,14);line(2,8,14,8) end
         return canvas
     end
     local function HeaderButton(name, icon, offset, callback)
@@ -3446,7 +3471,7 @@ function UI:_BuildWindow(Config, startup)
             TabTitle.TextSize = 12
             if Config.SidebarHome then
                 if TabIcon then TabIcon.Visible = false end
-                Tab.HomeIcon = DrawHeaderIcon(TabBack, "home", 14, 5)
+                Tab.HomeIcon = DrawHeaderIcon(TabBack, "home", 20, 204, "NavIcon|Text")
                 Tab.HomeIcon.Name = "HomeIcon"
                 Tab.HomeIcon.Position = UDim2.new(0, 12, 0.5, -7)
             end
@@ -3867,7 +3892,7 @@ function UI:_BuildWindow(Config, startup)
             Inner.Size = UDim2.new(1, -64, 0, 0)
 
             local touch = UserInputService.TouchEnabled
-            local toggleWidth, toggleHeight = touch and 40 or (Window.Layout == "Compact" and 30 or 39), touch and 22 or (Window.Layout == "Compact" and 16 or 20)
+            local toggleWidth, toggleHeight = touch and (Window.Layout == "Compact" and 44 or 40) or (Window.Layout == "Compact" and 34 or 39), touch and (Window.Layout == "Compact" and 24 or 22) or (Window.Layout == "Compact" and 18 or 20)
             local knobSize = toggleHeight - 4
             local ToggleV = VexUI:Create("Frame", {
                 Parent = ToggleFrame,
@@ -6257,8 +6282,45 @@ function UI:_BuildWindow(Config, startup)
             local button = Main:FindFirstChild(name)
             if button then button.Visible = false end
         end
+        local glyphParts = setmetatable({}, {__mode = "k"})
+        function Window:SetGlyphTint(icon, role)
+            if not icon then return end
+            local parts = glyphParts[icon]
+            if not parts then
+                parts = {icon}
+                for _, part in ipairs(icon:GetDescendants()) do parts[#parts + 1] = part end
+                glyphParts[icon] = parts
+            end
+            for _, part in ipairs(parts) do
+                if part:IsA("UIStroke") then VexUI:AddThemeObject(part, {Color = role})
+                elseif part:IsA("ImageLabel") then VexUI:AddThemeObject(part, {ImageColor3 = role})
+                elseif part:IsA("Frame") then VexUI:AddThemeObject(part, {BackgroundColor3 = role}) end
+            end
+        end
+        function Window:SetControlIcon(button, glyph, role, size)
+            if not button then return end
+            role, size = role or "ToolbarIcon|Text", size or 18
+            local aliases = {['settings-button']='settings', ['cloud-configs']='cloud',
+                ['appearance-button']='palette', ['community-chat']='messages-square', ['home-dashboard']='home'}
+            glyph = aliases[glyph] or glyph
+            local drawn = {home=true,search=true,palette=true,settings=true,cloud=true,
+                ['messages-square']=true,['message-circle']=true,ruler=true,gamepad=true,user=true,sliders=true}
+            for _, child in ipairs(button:GetChildren()) do
+                if child:IsA("ImageLabel") or child.Name == "AeroIcon" or child.Name == "ControlIcon" or child.Name == "AeroHeaderIcon" then child:Destroy() end
+            end
+            local icon
+            if drawn[glyph] then icon = DrawHeaderIcon(button, glyph, size, button.ZIndex + 1, role)
+            else
+                icon = VexUI:Create("ImageLabel", {Parent=button, Image=GetIcon(glyph),
+                    BackgroundTransparency=1, Position=UDim2.new(0.5,-size/2,0.5,-size/2),
+                    Size=UDim2.fromOffset(size,size), ZIndex=button.ZIndex+1, ThemeID={ImageColor3=role}})
+            end
+            icon.Name = "ControlIcon"
+            self:SetGlyphTint(icon, role)
+            return icon
+        end
         Window.HeaderUtilities = VexUI:Create("Frame", {Name = "HeaderUtilities", Parent = Main,
-            BackgroundTransparency = 1, Position = UDim2.new(1, -108, 0, 12),
+            BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
             Size = UDim2.fromOffset(0, 28), ZIndex = 203}, {
             VexUI:Create("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal,
                 VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
@@ -6272,8 +6334,8 @@ function UI:_BuildWindow(Config, startup)
             end
             local width = count * 28 + math.max(0, count - 1) * 4
             self.HeaderUtilities.Size = UDim2.fromOffset(width, 28)
-            self.HeaderUtilities.Position = UDim2.new(1, -108 - width, 0, 12)
-            return self.Size.X.Offset - 108 - width
+            self.HeaderUtilities.Position = UDim2.new(0.5, 0, 0, 12)
+            return self.Size.X.Offset / 2 - width / 2
         end
         function Window:LayoutCompactHeader()
             TitleLabel.Position = UDim2.fromOffset(82, 12)
@@ -6286,8 +6348,12 @@ function UI:_BuildWindow(Config, startup)
             CloseBtn.Size = UDim2.fromOffset(24, 28)
             MinBtn.Size = UDim2.fromOffset(24, 28)
             WindowDragHandle.Position = UDim2.fromOffset(0, 0)
-            WindowDragHandle.Size = UDim2.fromOffset(math.max(72, utilitiesLeft - 8), self.Topbar.Height + 4)
+            WindowDragHandle.Size = UDim2.new(1, -108, 0, self.Topbar.Height + 4)
             WindowDragHandle.ZIndex = 199
+            if self.DockNavigation then
+                for _, tab in ipairs(self.TabList or {}) do self:PaintDockTab(tab) end
+                for _, state in pairs(self.NavigationSections or {}) do self:PaintDockSection(state) end
+            end
         end
         Window:LayoutCompactHeader()
         VexUI:Create("Frame", {Name = "DockRule", Parent = Main,
@@ -6330,7 +6396,7 @@ function UI:_BuildWindow(Config, startup)
             control.MouseLeave:Connect(function() hint.Visible = false end)
             control.Activated:Connect(function() hint.Visible = false end)
         end
-        for _, spec in ipairs({{"AppearanceButton", "Appearance", 880}, {"DiscordButton", "Discord invite", 930}}) do
+        for _, spec in ipairs({{"AppearanceButton", "Appearance", 880}, {"SettingsButton", "Interface settings", 920}, {"DiscordButton", "Discord invite", 930}}) do
             local button = Main:FindFirstChild(spec[1])
             if button then
                 button.Parent = Window.HeaderUtilities
@@ -6338,60 +6404,74 @@ function UI:_BuildWindow(Config, startup)
                 button.Size = UDim2.fromOffset(28, 28)
                 button.ZIndex = 204
                 button.Visible = true
+                Window:SetControlIcon(button, ({AppearanceButton="palette", SettingsButton="settings", DiscordButton="geist:logo-discord"})[spec[1]], "ToolbarIcon|Text", 18)
                 Window:AttachDockHint(button, spec[2])
             end
         end
         Window:LayoutCompactHeader()
         function Window:PrepareDockSection(state)
             local button = state.Header
-            button.Size = UDim2.fromOffset(36, 32)
+            button.Size = UDim2.fromOffset(44, 32)
             button.ZIndex = 204
             button.UICorner.CornerRadius = UDim.new(0, 8)
-            button.UIPadding.PaddingLeft = UDim.new(0, 32)
-            button.UIPadding.PaddingRight = UDim.new(0, 8)
+            button.UIPadding.PaddingLeft = UDim.new(0, 0)
+            button.UIPadding.PaddingRight = UDim.new(0, 0)
             button.DropdownArrow.Visible = false
-            local icon = button:FindFirstChild("SectionIcon")
-            if icon then icon.ZIndex = 205; icon.Position = UDim2.new(0, -22, 0.5, 0) end
+            local oldIcon = button:FindFirstChild("SectionIcon")
+            if oldIcon then oldIcon.Visible = false end
+            local symbols = {Reach="ruler", Gameplay="gamepad", Player="user", System="sliders"}
+            state.Glyph = DrawHeaderIcon(button, symbols[state.Group] or "sliders", 20, 205, "NavIcon|Text")
+            state.Glyph.Name = "CategoryIcon"
+            state.Glyph.Position = UDim2.new(0, 10, 0.5, -10)
+            state.Label = VexUI:Create("TextLabel", {Name="CategoryLabel", Parent=button, Text=state.Group,
+                Position=UDim2.fromOffset(38,0), Size=UDim2.new(1,-46,1,0), BackgroundTransparency=1,
+                TextSize=11, Font=Enum.Font.GothamMedium, TextXAlignment=Enum.TextXAlignment.Left,
+                TextTruncate=Enum.TextTruncate.AtEnd, ZIndex=206, ThemeID={TextColor3="NavIcon|Text"}})
             self:AttachDockHint(button, state.Group)
             self:PaintDockSection(state)
         end
         function Window:PaintDockSection(state)
             local button, selected = state.Header, state.Expanded
-            button.Text = selected and state.Group or ""
-            button.Size = UDim2.fromOffset(selected and math.clamp(#state.Group * 7 + 44, 76, 140) or 36, 32)
+            local showLabel = selected or self.Size.X.Offset >= 600
+            button.Text = ""
+            button.Size = UDim2.fromOffset(showLabel and math.clamp(#state.Group * 7 + 44, 76, 140) or 44, 32)
             Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.6 or 1}, 0.14)
             Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.8 or 1}, 0.14)
-            VexUI:AddThemeObject(button, {BackgroundColor3 = "NavSelected|ElementColor", TextColor3 = "Text"})
-            local icon = button:FindFirstChild("SectionIcon")
-            if icon then VexUI:AddThemeObject(icon, {ImageColor3 = selected and "Text" or "Muted"}) end
+            VexUI:AddThemeObject(button, {BackgroundColor3 = "NavSelected|ElementColor"})
+            state.Label.Visible = showLabel
+            VexUI:AddThemeObject(state.Label, {TextColor3 = selected and "Text" or "NavIcon|Text"})
+            self:SetGlyphTint(state.Glyph, selected and "Text" or "NavIcon|Text")
         end
         function Window:PaintDockTab(tab)
             local frame, title, selected = tab.NavigationFrame, tab.NavigationTitle, tab.Selected
-            local subpage = tab.NavigationGroup ~= nil
-            local inHeader = tab.Pinned
-            local width = inHeader and 28 or ((selected or subpage) and math.clamp(#tab.Title * 6.5 + 42, 76, 190) or 36)
+            local subpage, inHeader = tab.NavigationGroup ~= nil, tab.Pinned
+            local showLabel = not inHeader and (subpage or selected or self.Size.X.Offset >= 600)
+            local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 6.5 + 44, 76, 190) or 44)
             frame.Size = UDim2.fromOffset(width, inHeader and 28 or 32)
             frame.ZIndex = 203
             frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
             Utility:TweenObject(frame.UIStroke, {Transparency = not inHeader and selected and 0.8 or 1}, 0.14)
             Utility:TweenObject(frame, {BackgroundTransparency = selected and 0 or tab.Hovered and 0.6 or 1}, 0.14)
             VexUI:AddThemeObject(frame, {BackgroundColor3 = "NavSelected|ElementColor"})
-            title.Visible = not inHeader and (selected or subpage)
+            title.Visible = showLabel
             title.Text = tab.Title; title.TextSize = 11; title.TextTransparency = 0; title.ZIndex = 205
-            VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or "Muted"})
-            frame.TextButton.ZIndex = 206
+            title.UIPadding.PaddingLeft = UDim.new(0, subpage and 34 or 38)
+            VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or (subpage and "Muted" or "NavIcon|Text")})
+            frame.TextButton.ZIndex = 207
             if tab.HomeIndicator then tab.HomeIndicator.Visible = false end
             if tab.ActiveRail then tab.ActiveRail.Visible = false end
-            if tab.NavigationIcon then
-                tab.NavigationIcon.ZIndex = 205
-                tab.NavigationIcon.Position = UDim2.new(0, inHeader and 7 or 12, 0.5, 0)
-                VexUI:AddThemeObject(tab.NavigationIcon, {ImageColor3 = selected and "Text" or "Muted"})
-            end
-            if tab.HomeIcon then
-                tab.HomeIcon.ZIndex = 204
-                for _, part in ipairs(tab.HomeIcon:GetChildren()) do
-                    if part:IsA("Frame") then part.ZIndex = 205; VexUI:AddThemeObject(part, {BackgroundColor3 = selected and "Text" or "Muted"}) end
+            if not subpage then
+                if not tab.DockGlyph then
+                    if tab.HomeIcon then tab.DockGlyph = tab.HomeIcon
+                    else tab.DockGlyph = self:SetControlIcon(frame, inHeader and (tab.Title == "Configs" and "cloud" or "settings") or (tab.Icon or "home"), inHeader and "ToolbarIcon|Text" or "NavIcon|Text", inHeader and 18 or 20) end
+                    if tab.NavigationIcon then tab.NavigationIcon.Visible = false end
                 end
+                tab.DockGlyph.Position = inHeader and UDim2.new(0.5,-9,0.5,-9) or UDim2.new(0,10,0.5,-10)
+                self:SetGlyphTint(tab.DockGlyph, inHeader and "ToolbarIcon|Text" or (selected and "Text" or "NavIcon|Text"))
+            elseif tab.NavigationIcon then
+                tab.NavigationIcon.ZIndex = 205
+                tab.NavigationIcon.Position = UDim2.new(0,12,0.5,0)
+                VexUI:AddThemeObject(tab.NavigationIcon, {ImageColor3 = selected and "Text" or "Muted"})
             end
             if selected and subpage then self.NavigationSections[tab.NavigationGroup].SelectedTab = tab end
         end
@@ -6417,6 +6497,7 @@ function UI:_BuildWindow(Config, startup)
                 BackgroundTransparency = 1, ZIndex = 205, ThemeID = {ImageColor3 = "Muted"}})
             VexUI:Create("TextLabel", {Name = "SidebarActionLabel", Parent = button, Text = options.Name,
                 Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), ZIndex = 205})
+            self:SetControlIcon(button, options.Icon or "messages-square", "ToolbarIcon|Text", 18)
             button.Activated:Connect(options.Callback)
             button.MouseEnter:Connect(function() button.BackgroundTransparency = 0.45 end)
             button.MouseLeave:Connect(function() button.BackgroundTransparency = 1 end)
