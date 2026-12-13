@@ -664,54 +664,26 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
     return row, card, inner
 end
 
-VexUI.CustomIcons = {
-    ["appearance-button"]="81503992541024",
-    ["arm-reach"]="72311388091006",
-    ["arm-visualizers"]="105556674120597",
-    ["autofarm"]="97817022178383",
-    ["ball-controls"]="82433154818273",
-    ["ball-crasher"]="125768847643621",
-    ["ball-prediction"]="115185341001493",
-    ["ball-reach"]="134987724265093",
-    ["ball-speed-force"]="101853044069760",
-    ["ball-visualizer"]="95998749574342",
-    ["ball-visuals"]="85637416184554",
-    ["cloud-configs"]="79474420456126",
-    ["clumsy"]="118264694894766",
-    ["community-chat"]="100065505404566",
-    ["fflag-notes"]="98472143352013",
-    ["gamepasses"]="136933379975473",
-    ["head-reach"]="107554655996714",
-    ["kill-players"]="117690871480546",
-    ["left-arm-reach"]="106726250868407",
-    ["left-leg-reach"]="134341534994689",
-    ["leg-reach"]="128345555554143",
-    ["leg-visuals"]="122146813153642",
-    ["level-changer"]="133436403009681",
-    ["live-session"]="103772353778141",
-    ["map-options"]="138628119834799",
-    ["misc-options"]="80515459187540",
-    ["moss-head-reach"]="126182016913078",
-    ["ping-spoof"]="129836794540501",
-    ["player"]="127464804147988",
-    ["player-movement"]="128947457338826",
-    ["player-stats"]="107133821871740",
-    ["react"]="139574956618451",
-    ["right-arm-reach"]="135590848561214",
-    ["right-leg-reach"]="125591381542437",
-    ["script-feedback"]="136446399693779",
-    ["settings-button"]="92880728642888",
-    ["skyboxes"]="116100930872679",
-    ["target-time-delay"]="135330848713963",
-    ["ui-alert"]="92372209571604",
-    ["ui-at-sign-demo"]="77449293600164",
-    ["ui-button-control"]="100608863560293",
-    ["ui-circle-dot"]="72743764027753",
+VexUI.IconAliases = {
+    ["appearance-button"]="palette", ["arm-reach"]="hand", ["arm-visualizers"]="eye",
+    ["autofarm"]="repeat", ["ball-controls"]="circle-dot", ["ball-crasher"]="zap",
+    ["ball-prediction"]="scan-line", ["ball-reach"]="radius", ["ball-speed-force"]="gauge",
+    ["ball-visualizer"]="eye", ["ball-visuals"]="eye", ["cloud-configs"]="cloud",
+    ["clumsy"]="shuffle", ["community-chat"]="messages-square", ["fflag-notes"]="flag",
+    ["gamepasses"]="ticket", ["head-reach"]="scan-face", ["helpers"]="wrench",
+    ["home-dashboard"]="house", ["home"]="house", ["interpolation"]="chart-no-axes-combined",
+    ["kill-players"]="skull", ["left-arm-reach"]="hand", ["left-leg-reach"]="footprints",
+    ["leg-reach"]="footprints", ["leg-visuals"]="eye", ["level-changer"]="chart-no-axes-column-increasing",
+    ["live-session"]="activity", ["map-options"]="map", ["misc-options"]="sliders-horizontal",
+    ["moss-head-reach"]="scan-face", ["physics-sender-rate"]="radio", ["ping-spoof"]="wifi",
+    ["player"]="user-round", ["player-movement"]="move", ["player-stats"]="chart-no-axes-column",
+    ["react"]="zap", ["right-arm-reach"]="hand", ["right-leg-reach"]="footprints",
+    ["script-feedback"]="shield-check", ["search-button"]="search", ["settings-button"]="settings",
+    ["skyboxes"]="cloud-sun", ["target-time-delay"]="timer", ["sliders"]="sliders-horizontal",
+    ["ui-alert"]="circle-alert", ["ui-at-sign-demo"]="at-sign", ["ui-banana-demo"]="banana",
+    ["ui-button-control"]="arrow-up-right", ["ui-circle-dot"]="circle-dot", ["ui-close"]="x",
+    ["geist:logo-discord"]="external-link",
 }
-VexUI.CustomIcons["arrow-up-right"] = VexUI.CustomIcons["ui-button-control"]
-VexUI.CustomIcons["circle-dot"] = VexUI.CustomIcons["ui-circle-dot"]
-VexUI.CustomIcons["circle-alert"] = VexUI.CustomIcons["ui-alert"]
-VexUI.CustomIcons["at-sign"] = VexUI.CustomIcons["ui-at-sign-demo"]
 
 local IconsV2
 local iconsAttempted = false
@@ -753,13 +725,12 @@ end
 
 local function GetIcon(icon)
     if typeof(icon) ~= "string" then return "" end
-    local custom = VexUI.CustomIcons[icon]
-    if custom then return "rbxassetid://" .. custom end
+    icon = VexUI.IconAliases[icon] or icon
     if icon:find("rbxassetid://", 1, true) then
         return icon
     end
     if not LoadIcons() then
-        return "rbxassetid://" .. VexUI.CustomIcons["ui-button-control"]
+        return ""
     end
 
     if icon:find(":") then
@@ -1922,101 +1893,27 @@ function UI:_BuildWindow(Config, startup)
         Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitHeaderAccent)
         fitHeaderAccent()
     end
-    local function DrawHeaderIcon(parent, icon, size, zIndex, colorRole)
-        local tint = colorRole or "Muted"
-        local unit = size / 16
-        local canvas = VexUI:Create("Frame", {
-            Parent = parent, Name = "AeroIcon", BackgroundTransparency = 1,
+    local function CreateLucideIcon(parent, name, size, zIndex, colorRole)
+        local glyph = VexUI.IconAliases[name] or name
+        local value = GetIcon("lucide:" .. glyph)
+        local image, rect = value, nil
+        if type(value) == "table" then
+            image = value.Image or value[1] or ""
+            rect = value[2] or value
+        end
+        local icon = VexUI:Create("ImageLabel", {
+            Parent = parent, Name = "LucideIcon", BackgroundTransparency = 1,
             Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2),
-            Size = UDim2.fromOffset(size, size), ZIndex = zIndex or parent.ZIndex + 1,
+            Size = UDim2.fromOffset(size, size), Image = image or "",
+            ImageTransparency = 0, ScaleType = Enum.ScaleType.Fit,
+            ZIndex = zIndex or parent.ZIndex + 1,
+            ThemeID = {ImageColor3 = colorRole or "ToolbarIcon|Text"},
         })
-        local function line(x1, y1, x2, y2, thickness)
-            local dx, dy = (x2 - x1) * unit, (y2 - y1) * unit
-            local width = (thickness or 1.6) * unit
-            return VexUI:Create("Frame", {
-                Parent = canvas, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.fromOffset((x1 + x2) * unit / 2, (y1 + y2) * unit / 2),
-                Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + width, width),
-                Rotation = math.deg(math.atan2(dy, dx)), ZIndex = canvas.ZIndex + 1,
-                ThemeID = {BackgroundColor3 = tint},
-            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+        if rect then
+            icon.ImageRectOffset = rect.ImageRectOffset or rect.ImageRectPosition or Vector2.zero
+            icon.ImageRectSize = rect.ImageRectSize or Vector2.zero
         end
-        local function circle(x, y, radius, filled)
-            local shape = VexUI:Create("Frame", {
-                Parent = canvas, BorderSizePixel = 0,
-                Position = UDim2.fromOffset((x - radius) * unit, (y - radius) * unit),
-                Size = UDim2.fromOffset(radius * 2 * unit, radius * 2 * unit),
-                BackgroundTransparency = filled and 0 or 1, ZIndex = canvas.ZIndex + 1,
-                ThemeID = {BackgroundColor3 = tint},
-            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
-            if not filled then VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6 * unit, ThemeID = {Color = tint}}) end
-            return shape
-        end
-        local function box(x, y, width, height, radius)
-            local shape = VexUI:Create("Frame", {
-                Parent = canvas, BorderSizePixel = 0, BackgroundTransparency = 1,
-                Position = UDim2.fromOffset(x * unit, y * unit), Size = UDim2.fromOffset(width * unit, height * unit),
-                ZIndex = canvas.ZIndex + 1,
-            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, (radius or 2) * unit)})})
-            VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6 * unit, ThemeID = {Color = tint}})
-            return shape
-        end
-        local function path(points, closed, thickness)
-            for i = 2, #points do line(points[i-1][1], points[i-1][2], points[i][1], points[i][2], thickness) end
-            if closed then line(points[#points][1], points[#points][2], points[1][1], points[1][2], thickness) end
-        end
-        local function curve(x1,y1,c1x,c1y,c2x,c2y,x2,y2)
-            local px,py=x1,y1
-            for i=1,10 do
-                local t=i/10;local q=1-t
-                local x=q*q*q*x1+3*q*q*t*c1x+3*q*t*t*c2x+t*t*t*x2
-                local y=q*q*q*y1+3*q*q*t*c1y+3*q*t*t*c2y+t*t*t*y2
-                line(px,py,x,y);px,py=x,y
-            end
-        end
-        if icon == "x" then line(3,3,13,13);line(13,3,3,13)
-        elseif icon == "minus" then line(3,8,13,8)
-        elseif icon == "home" then
-            path({{2,7},{8,2},{14,7}},false)
-            path({{4,7},{4,14},{12,14},{12,7}},false)
-            path({{6.5,14},{6.5,10},{9.5,10},{9.5,14}},false)
-        elseif icon == "search" then circle(6.5,6.5,4);line(9.5,9.5,14,14)
-        elseif icon == "palette" then
-            circle(8,8,6)
-            circle(5,5,0.8,true);circle(9,4.5,0.8,true);circle(4.5,9,0.8,true);circle(9.5,10.5,1.1,true)
-        elseif icon == "settings" then
-            local points={}
-            for i=0,31 do
-                local angle=i*math.pi/16-math.pi/2
-                local radius=(i%4<2) and 6.7 or 5.2
-                points[#points+1]={8+math.cos(angle)*radius,8+math.sin(angle)*radius}
-            end
-            path(points,true,1.25);circle(8,8,2.25)
-        elseif icon == "cloud" then
-            curve(4,13,0.5,13,0.5,8.5,4,8)
-            curve(4,8,3,2.5,10.5,1.5,12,7)
-            curve(12,7,16,6.5,16,13,12,13)
-            line(12,13,4,13)
-        elseif icon == "messages-square" then
-            box(1.5,2,10,8,1.8);line(4,10,2.5,12)
-            path({{7,12.5},{10.5,12.5},{13.5,15},{13.5,7},{12,7}},false)
-        elseif icon == "message-circle" then circle(8,7,6);line(4,12,2,15)
-        elseif icon == "ruler" then
-            path({{2,10},{10,2},{14,6},{6,14}},true)
-            line(4.5,7.5,6.5,9.5);line(7,5,9,7);line(9.5,2.5,11.5,4.5)
-        elseif icon == "gamepad" then
-            path({{4,5},{12,5},{14,7},{15,12},{13,14},{10,11},{6,11},{3,14},{1,12},{2,7}},true,1.4)
-            line(4.5,7,4.5,10,1.3);line(3,8.5,6,8.5,1.3)
-            circle(10.5,7.8,0.7,true);circle(12.3,9.6,0.7,true)
-        elseif icon == "user" then
-            circle(8,4.5,2.5)
-            path({{3,14},{3,12},{5.5,9.5},{10.5,9.5},{13,12},{13,14}},false)
-        elseif icon == "sliders" then
-            line(2,4,4,4);line(8,4,14,4);circle(6,4,2)
-            line(2,8,8,8);line(12,8,14,8);circle(10,8,2)
-            line(2,12,3,12);line(7,12,14,12);circle(5,12,2)
-        else box(2,2,12,12,2);line(8,2,8,14);line(2,8,14,8) end
-        return canvas
+        return icon
     end
     local function HeaderButton(name, icon, offset, callback)
         local button = VexUI:Create("ImageButton", {
@@ -2028,15 +1925,7 @@ function UI:_BuildWindow(Config, startup)
             ThemeID = { BackgroundColor3 = "ElementColor", ImageColor3 = "Muted" },
         }, { VexUI:Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
         })
-        if VexUI.CustomIcons[icon] then
-            VexUI:Create("ImageLabel", {
-                Parent = button, Image = GetIcon(icon), BackgroundTransparency = 1,
-                Position = UDim2.new(0.5, -8, 0.5, -8), Size = UDim2.fromOffset(16, 16),
-                ZIndex = 202, ThemeID = {ImageColor3 = "Muted"},
-            })
-        else
-            DrawHeaderIcon(button, icon, 14)
-        end
+        CreateLucideIcon(button, icon, 18, 202, "ToolbarIcon|Text")
         button.MouseEnter:Connect(function()
             Utility:TweenObject(button, {BackgroundTransparency = 0}, 0.12)
         end)
@@ -3471,7 +3360,7 @@ function UI:_BuildWindow(Config, startup)
             TabTitle.TextSize = 12
             if Config.SidebarHome then
                 if TabIcon then TabIcon.Visible = false end
-                Tab.HomeIcon = DrawHeaderIcon(TabBack, "home", 20, 204, "NavIcon|Text")
+                Tab.HomeIcon = CreateLucideIcon(TabBack, "house", 20, 204, "NavIcon|Text")
                 Tab.HomeIcon.Name = "HomeIcon"
                 Tab.HomeIcon.Position = UDim2.new(0, 12, 0.5, -7)
             end
@@ -6261,6 +6150,7 @@ function UI:_BuildWindow(Config, startup)
     -- Compact shell: bottom category tabs with a second row for their pages.
     if Window.Layout == "Compact" then
         Window.NavigationStyle = "Bottom"
+        Window.IconStyle = "Lucide"
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
         Main.BackgroundTransparency = 0
@@ -6282,41 +6172,16 @@ function UI:_BuildWindow(Config, startup)
             local button = Main:FindFirstChild(name)
             if button then button.Visible = false end
         end
-        local glyphParts = setmetatable({}, {__mode = "k"})
         function Window:SetGlyphTint(icon, role)
-            if not icon then return end
-            local parts = glyphParts[icon]
-            if not parts then
-                parts = {icon}
-                for _, part in ipairs(icon:GetDescendants()) do parts[#parts + 1] = part end
-                glyphParts[icon] = parts
-            end
-            for _, part in ipairs(parts) do
-                if part:IsA("UIStroke") then VexUI:AddThemeObject(part, {Color = role})
-                elseif part:IsA("ImageLabel") then VexUI:AddThemeObject(part, {ImageColor3 = role})
-                elseif part:IsA("Frame") then VexUI:AddThemeObject(part, {BackgroundColor3 = role}) end
-            end
+            if icon then VexUI:AddThemeObject(icon, {ImageColor3 = role}) end
         end
         function Window:SetControlIcon(button, glyph, role, size)
             if not button then return end
-            role, size = role or "ToolbarIcon|Text", size or 18
-            local aliases = {['settings-button']='settings', ['cloud-configs']='cloud',
-                ['appearance-button']='palette', ['community-chat']='messages-square', ['home-dashboard']='home'}
-            glyph = aliases[glyph] or glyph
-            local drawn = {home=true,search=true,palette=true,settings=true,cloud=true,
-                ['messages-square']=true,['message-circle']=true,ruler=true,gamepad=true,user=true,sliders=true}
             for _, child in ipairs(button:GetChildren()) do
                 if child:IsA("ImageLabel") or child.Name == "AeroIcon" or child.Name == "ControlIcon" or child.Name == "AeroHeaderIcon" then child:Destroy() end
             end
-            local icon
-            if drawn[glyph] then icon = DrawHeaderIcon(button, glyph, size, button.ZIndex + 1, role)
-            else
-                icon = VexUI:Create("ImageLabel", {Parent=button, Image=GetIcon(glyph),
-                    BackgroundTransparency=1, Position=UDim2.new(0.5,-size/2,0.5,-size/2),
-                    Size=UDim2.fromOffset(size,size), ZIndex=button.ZIndex+1, ThemeID={ImageColor3=role}})
-            end
+            local icon = CreateLucideIcon(button, glyph, size or 18, button.ZIndex + 1, role or "ToolbarIcon|Text")
             icon.Name = "ControlIcon"
-            self:SetGlyphTint(icon, role)
             return icon
         end
         Window.HeaderUtilities = VexUI:Create("Frame", {Name = "HeaderUtilities", Parent = Main,
@@ -6419,8 +6284,8 @@ function UI:_BuildWindow(Config, startup)
             button.DropdownArrow.Visible = false
             local oldIcon = button:FindFirstChild("SectionIcon")
             if oldIcon then oldIcon.Visible = false end
-            local symbols = {Reach="ruler", Gameplay="gamepad", Player="user", System="sliders"}
-            state.Glyph = DrawHeaderIcon(button, symbols[state.Group] or "sliders", 20, 205, "NavIcon|Text")
+            local symbols = {Reach="ruler", Gameplay="gamepad-2", Player="user-round", System="settings"}
+            state.Glyph = CreateLucideIcon(button, symbols[state.Group] or "settings", 20, 205, "NavIcon|Text")
             state.Glyph.Name = "CategoryIcon"
             state.Glyph.Position = UDim2.new(0, 10, 0.5, -10)
             state.Label = VexUI:Create("TextLabel", {Name="CategoryLabel", Parent=button, Text=state.Group,
