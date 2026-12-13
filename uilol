@@ -172,7 +172,8 @@ for name, theme in pairs(VexUI.Themes) do
 end
 
 VexUI.Themes.Carbon.SideBar = Color3.fromRGB(25, 25, 28)
-VexUI.Themes.Carbon.CardHeader = Color3.fromRGB(36, 36, 40)
+VexUI.Themes.Carbon.CardHeader = Color3.fromRGB(34, 34, 38)
+VexUI.Themes.Carbon.NavSelected = Color3.fromRGB(39, 39, 44)
 VexUI.Themes.Carbon.Slider = {Track = Color3.fromRGB(56, 56, 63), ValueText = Color3.fromRGB(160, 160, 170)}
 VexUI.Themes.Carbon.Outline = Color3.fromRGB(52, 52, 58)
 VexUI.Themes.Carbon.Muted = Color3.fromRGB(135, 135, 146)
@@ -632,6 +633,10 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
         Utility:GlassStroke(),
         VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 10)}),
     })
+    if UI.Window and UI.Window.Layout == "Compact" then
+        local outline = card:FindFirstChildOfClass("UIStroke")
+        if outline then outline.Transparency = 1 end
+    end
     local inner = VexUI:Create("Frame", {
         Name = "TextColumn", Parent = card, BackgroundTransparency = 1,
         Position = UDim2.new(0, 0, 0, 8),
@@ -3303,7 +3308,7 @@ function UI:_BuildWindow(Config, startup)
 
         local TabBack = VexUI:Create("Frame", {
             Name = "NavigationTab",
-            Parent = Window.NavigationStyle == "Bottom" and (Config.Group and Window.SubNavigation or Window.DockNavigation) or (Window.Layout == "Compact" and Config.Pinned and Window.PinnedNavigation or type or LeftScroll),
+            Parent = Window.NavigationStyle == "Bottom" and (Config.Pinned and Window.HeaderUtilities or Config.Group and Window.SubNavigation or Window.DockNavigation) or (Window.Layout == "Compact" and Config.Pinned and Window.PinnedNavigation or type or LeftScroll),
             AnchorPoint = Vector2.new(0, 0),
             Position = UDim2.new(0, 0, 0, 0),
             AutomaticSize = "None",
@@ -6237,7 +6242,7 @@ function UI:_BuildWindow(Config, startup)
         Main.HeaderAccent.Visible = false
         Main.HeaderRule.Position = UDim2.new(0, 0, 0, Window.Topbar.Height + 4)
         Main.HeaderRule.Size = UDim2.new(1, 0, 0, 1)
-        Main.HeaderRule.BackgroundTransparency = 0.35
+        Main.HeaderRule.BackgroundTransparency = 0.6
         TabFrame.Visible = false
         UserFrame.Visible = false
         TitleLabel.Font = Enum.Font.Gotham
@@ -6252,10 +6257,28 @@ function UI:_BuildWindow(Config, startup)
             local button = Main:FindFirstChild(name)
             if button then button.Visible = false end
         end
+        Window.HeaderUtilities = VexUI:Create("Frame", {Name = "HeaderUtilities", Parent = Main,
+            BackgroundTransparency = 1, Position = UDim2.new(1, -108, 0, 12),
+            Size = UDim2.fromOffset(0, 28), ZIndex = 203}, {
+            VexUI:Create("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal,
+                VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
+                Padding = UDim.new(0, 4)}),
+        })
         local searchButton = Main:FindFirstChild("SearchButton")
+        function Window:LayoutHeaderUtilities()
+            local count = 0
+            for _, button in ipairs(self.HeaderUtilities:GetChildren()) do
+                if button:IsA("GuiObject") and button.Visible then count += 1 end
+            end
+            local width = count * 28 + math.max(0, count - 1) * 4
+            self.HeaderUtilities.Size = UDim2.fromOffset(width, 28)
+            self.HeaderUtilities.Position = UDim2.new(1, -108 - width, 0, 12)
+            return self.Size.X.Offset - 108 - width
+        end
         function Window:LayoutCompactHeader()
             TitleLabel.Position = UDim2.fromOffset(82, 12)
-            TitleLabel.Size = UDim2.fromOffset(math.max(0, self.Size.X.Offset - 202), 28)
+            local utilitiesLeft = self:LayoutHeaderUtilities()
+            TitleLabel.Size = UDim2.fromOffset(math.max(0, utilitiesLeft - 94), 28)
             searchButton.Position = UDim2.new(1, -100, 0, 12)
             searchButton.Size = UDim2.fromOffset(26, 28)
             CloseBtn.Position = UDim2.new(1, -36, 0, 12)
@@ -6263,13 +6286,13 @@ function UI:_BuildWindow(Config, startup)
             CloseBtn.Size = UDim2.fromOffset(24, 28)
             MinBtn.Size = UDim2.fromOffset(24, 28)
             WindowDragHandle.Position = UDim2.fromOffset(0, 0)
-            WindowDragHandle.Size = UDim2.new(1, -108, 0, self.Topbar.Height + 4)
+            WindowDragHandle.Size = UDim2.fromOffset(math.max(72, utilitiesLeft - 8), self.Topbar.Height + 4)
             WindowDragHandle.ZIndex = 199
         end
         Window:LayoutCompactHeader()
         VexUI:Create("Frame", {Name = "DockRule", Parent = Main,
             Position = UDim2.new(0, 0, 1, -Window.DockHeight), Size = UDim2.new(1, 0, 0, 1),
-            BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 200,
+            BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 200,
             ThemeID = {BackgroundColor3 = "Outline"}})
         local function horizontalList(name, position, size)
             return VexUI:Create("ScrollingFrame", {Name = name, Parent = Main,
@@ -6284,7 +6307,7 @@ function UI:_BuildWindow(Config, startup)
             })
         end
         Window.DockNavigation = horizontalList("BottomNavigation", UDim2.new(0, 10, 1, -40), UDim2.new(1, -20, 0, 34))
-        Window.PinnedNavigation = Window.DockNavigation
+        Window.PinnedNavigation = Window.HeaderUtilities
         Window.SubNavigation = horizontalList("PageTabs", UDim2.new(0, 12, 0, Window.Topbar.Height + 10), UDim2.new(1, -24, 0, 32))
         Window.SubNavigation.Visible = false
         local hint = VexUI:Create("TextLabel", {Name = "TabHint", Parent = Main, Visible = false,
@@ -6298,17 +6321,32 @@ function UI:_BuildWindow(Config, startup)
                 local scale = math.max(0.05, Main.UIScale.Scale)
                 local x = (control.AbsolutePosition.X - Main.AbsolutePosition.X) / scale
                 hint.Text = text; hint.Size = UDim2.fromOffset(width, 26)
-                hint.Position = UDim2.fromOffset(math.clamp(x, 8, math.max(8, Window.Size.X.Offset - width - 8)), Window.Size.Y.Offset - Window.DockHeight - 32)
+                local parent = control.Parent
+                local inHeader = parent == Window.HeaderUtilities or (parent and parent.Parent == Window.HeaderUtilities)
+                local y = inHeader and Window.Topbar.Height + 8 or Window.Size.Y.Offset - Window.DockHeight - 32
+                hint.Position = UDim2.fromOffset(math.clamp(x, 8, math.max(8, Window.Size.X.Offset - width - 8)), y)
                 hint.Visible = true
             end)
             control.MouseLeave:Connect(function() hint.Visible = false end)
             control.Activated:Connect(function() hint.Visible = false end)
         end
+        for _, spec in ipairs({{"AppearanceButton", "Appearance", 880}, {"DiscordButton", "Discord invite", 930}}) do
+            local button = Main:FindFirstChild(spec[1])
+            if button then
+                button.Parent = Window.HeaderUtilities
+                button.LayoutOrder = spec[3]
+                button.Size = UDim2.fromOffset(28, 28)
+                button.ZIndex = 204
+                button.Visible = true
+                Window:AttachDockHint(button, spec[2])
+            end
+        end
+        Window:LayoutCompactHeader()
         function Window:PrepareDockSection(state)
             local button = state.Header
             button.Size = UDim2.fromOffset(36, 32)
             button.ZIndex = 204
-            button.UICorner.CornerRadius = UDim.new(0, 7)
+            button.UICorner.CornerRadius = UDim.new(0, 8)
             button.UIPadding.PaddingLeft = UDim.new(0, 32)
             button.UIPadding.PaddingRight = UDim.new(0, 8)
             button.DropdownArrow.Visible = false
@@ -6321,22 +6359,24 @@ function UI:_BuildWindow(Config, startup)
             local button, selected = state.Header, state.Expanded
             button.Text = selected and state.Group or ""
             button.Size = UDim2.fromOffset(selected and math.clamp(#state.Group * 7 + 44, 76, 140) or 36, 32)
-            button.BackgroundTransparency = selected and 0 or state.Hovered and 0.45 or 1
-            button.UIStroke.Transparency = selected and 0.35 or 1
-            VexUI:AddThemeObject(button, {BackgroundColor3 = "ElementColor", TextColor3 = "Text"})
+            Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.6 or 1}, 0.14)
+            Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.8 or 1}, 0.14)
+            VexUI:AddThemeObject(button, {BackgroundColor3 = "NavSelected|ElementColor", TextColor3 = "Text"})
             local icon = button:FindFirstChild("SectionIcon")
             if icon then VexUI:AddThemeObject(icon, {ImageColor3 = selected and "Text" or "Muted"}) end
         end
         function Window:PaintDockTab(tab)
             local frame, title, selected = tab.NavigationFrame, tab.NavigationTitle, tab.Selected
             local subpage = tab.NavigationGroup ~= nil
-            frame.Size = UDim2.fromOffset((selected or subpage) and math.clamp(#tab.Title * 6.5 + 42, 76, 190) or 36, 32)
+            local inHeader = tab.Pinned
+            local width = inHeader and 28 or ((selected or subpage) and math.clamp(#tab.Title * 6.5 + 42, 76, 190) or 36)
+            frame.Size = UDim2.fromOffset(width, inHeader and 28 or 32)
             frame.ZIndex = 203
-            frame.UICorner.CornerRadius = UDim.new(0, 7)
-            frame.UIStroke.Transparency = selected and 0.4 or 1
-            frame.BackgroundTransparency = selected and 0 or tab.Hovered and 0.45 or 1
-            VexUI:AddThemeObject(frame, {BackgroundColor3 = "ElementColor"})
-            title.Visible = selected or subpage
+            frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
+            Utility:TweenObject(frame.UIStroke, {Transparency = not inHeader and selected and 0.8 or 1}, 0.14)
+            Utility:TweenObject(frame, {BackgroundTransparency = selected and 0 or tab.Hovered and 0.6 or 1}, 0.14)
+            VexUI:AddThemeObject(frame, {BackgroundColor3 = "NavSelected|ElementColor"})
+            title.Visible = not inHeader and (selected or subpage)
             title.Text = tab.Title; title.TextSize = 11; title.TextTransparency = 0; title.ZIndex = 205
             VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or "Muted"})
             frame.TextButton.ZIndex = 206
@@ -6344,6 +6384,7 @@ function UI:_BuildWindow(Config, startup)
             if tab.ActiveRail then tab.ActiveRail.Visible = false end
             if tab.NavigationIcon then
                 tab.NavigationIcon.ZIndex = 205
+                tab.NavigationIcon.Position = UDim2.new(0, inHeader and 7 or 12, 0.5, 0)
                 VexUI:AddThemeObject(tab.NavigationIcon, {ImageColor3 = selected and "Text" or "Muted"})
             end
             if tab.HomeIcon then
@@ -6364,15 +6405,15 @@ function UI:_BuildWindow(Config, startup)
             local top = self.Topbar.Height + 13 + (tab and tab.NavigationGroup and 36 or 0)
             return self.Size.X.Offset - 8, math.max(0, self.Size.Y.Offset - top - self.DockHeight - 8 - (Tags > 0 and 37 or 0)), top
         end
-        function Window:LayoutSidebar() end
+        function Window:LayoutSidebar() self:LayoutCompactHeader() end
         function Window:AddSidebarAction(options)
-            local button = VexUI:Create("TextButton", {Name = options.Name .. "Action", Parent = self.DockNavigation,
-                Size = UDim2.fromOffset(36, 32), LayoutOrder = options.Order or 910,
+            local button = VexUI:Create("TextButton", {Name = options.Name .. "Action", Parent = self.HeaderUtilities,
+                Size = UDim2.fromOffset(28, 28), LayoutOrder = options.Order or 910,
                 Text = "", BackgroundTransparency = 1, AutoButtonColor = false, ZIndex = 204,
                 ThemeID = {BackgroundColor3 = "ElementColor"}},
                 {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 7)})})
             VexUI:Create("ImageLabel", {Parent = button, Image = GetIcon(options.Icon or "message-circle"),
-                Position = UDim2.new(0, 11, 0.5, -7), Size = UDim2.fromOffset(14, 14),
+                Position = UDim2.new(0.5, -7, 0.5, -7), Size = UDim2.fromOffset(14, 14),
                 BackgroundTransparency = 1, ZIndex = 205, ThemeID = {ImageColor3 = "Muted"}})
             VexUI:Create("TextLabel", {Name = "SidebarActionLabel", Parent = button, Text = options.Name,
                 Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), ZIndex = 205})
@@ -6380,6 +6421,7 @@ function UI:_BuildWindow(Config, startup)
             button.MouseEnter:Connect(function() button.BackgroundTransparency = 0.45 end)
             button.MouseLeave:Connect(function() button.BackgroundTransparency = 1 end)
             self:AttachDockHint(button, options.Name)
+            self:LayoutCompactHeader()
             return button
         end
         function Window:OpenAppearance() OpenAppearance() end
