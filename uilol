@@ -1913,11 +1913,11 @@ function UI:_BuildWindow(Config, startup)
         Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitHeaderAccent)
         fitHeaderAccent()
     end
-    local function DrawHeaderIcon(parent, icon, size)
+    local function DrawHeaderIcon(parent, icon, size, zIndex)
         local canvas = VexUI:Create("Frame", {
             Parent = parent, Name = "AeroIcon", BackgroundTransparency = 1,
             Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2),
-            Size = UDim2.fromOffset(size, size), ZIndex = parent.ZIndex + 1,
+            Size = UDim2.fromOffset(size, size), ZIndex = zIndex or parent.ZIndex + 1,
         })
         local function line(x1, y1, x2, y2, thickness)
             local dx, dy = x2 - x1, y2 - y1
@@ -1956,6 +1956,11 @@ function UI:_BuildWindow(Config, startup)
             line(3, 3, size - 3, size - 3); line(size - 3, 3, 3, size - 3)
         elseif icon == "minus" then
             line(3, mid, size - 3, mid)
+        elseif icon == "home" then
+            line(2, 6, 7, 2, 1.4); line(7, 2, 12, 6, 1.4)
+            line(3, 6, 3, 12, 1.4); line(11, 6, 11, 12, 1.4)
+            line(3, 12, 11, 12, 1.4)
+            line(6, 12, 6, 8, 1.4); line(6, 8, 8, 8, 1.4); line(8, 8, 8, 12, 1.4)
         elseif icon == "search" then
             circle(6, 6, 4); line(9, 9, size - 2, size - 2)
         elseif icon == "palette" then
@@ -3407,6 +3412,13 @@ function UI:_BuildWindow(Config, startup)
             if Window.Layout == "Compact" then
                 TabTitle.Text = Tab.Title
                 if Tab.HomeIndicator then Tab.HomeIndicator.Visible = false end
+                if Tab.HomeIcon then
+                    for _, part in ipairs(Tab.HomeIcon:GetChildren()) do
+                        if part:IsA("Frame") then
+                            VexUI:AddThemeObject(part, {BackgroundColor3 = Tab.Selected and "Accent" or "Muted"})
+                        end
+                    end
+                end
                 if Tab.ActiveRail then Tab.ActiveRail.Visible = Tab.Selected end
                 Utility:TweenObject(TabBack, {BackgroundTransparency = Tab.Selected and 0 or Tab.Hovered and 0.55 or 1}, 0.12)
                 TabBack.UIStroke.Transparency = 1
@@ -3438,7 +3450,13 @@ function UI:_BuildWindow(Config, startup)
             TabBack.Size = UDim2.new(1, 0, 0, UserInputService.TouchEnabled and 36 or 32)
             TabBack.UICorner.CornerRadius = UDim.new(0, 4)
             TabTitle.TextSize = 12
-            TabTitle.UIPadding.PaddingLeft = UDim.new(0, TabIcon and 34 or 12)
+            if Config.SidebarHome then
+                if TabIcon then TabIcon.Visible = false end
+                Tab.HomeIcon = DrawHeaderIcon(TabBack, "home", 14, 5)
+                Tab.HomeIcon.Name = "HomeIcon"
+                Tab.HomeIcon.Position = UDim2.new(0, 12, 0.5, -7)
+            end
+            TabTitle.UIPadding.PaddingLeft = UDim.new(0, (TabIcon or Tab.HomeIcon) and 34 or 12)
             if TabIcon then TabIcon.Size = UDim2.fromOffset(14, 14); TabIcon.Position = UDim2.new(0, 12, 0.5, 0) end
             Tab.ActiveRail = VexUI:Create("Frame", {
                 Name = "ActiveRail", Parent = TabBack, Visible = false,
@@ -3517,6 +3535,8 @@ function UI:_BuildWindow(Config, startup)
             if Window.Layout == "Compact" then
                 TitleLabel.Text = Tab.Title
                 Window.PageIcon.Image = Tab.Icon and GetIcon(Tab.Icon) or GetIcon("layout-grid")
+                Window.PageIcon.Visible = not Config.SidebarHome
+                Window.HomePageIcon.Visible = Config.SidebarHome == true
                 if Config.Group then Window.NavigationSections[Config.Group]:SetExpanded(true) end
             end
             Tab.Callback()
@@ -6221,7 +6241,7 @@ function UI:_BuildWindow(Config, startup)
         Main.HeaderRule.BackgroundTransparency = 0.5
         Main.HeaderRule.Position = UDim2.new(0, Window.SideBarWidth, 0, Window.Topbar.Height + 12)
         Main.HeaderRule.Size = UDim2.new(1, -Window.SideBarWidth, 0, 1)
-        TabFrame.BackgroundTransparency = 0
+        TabFrame.BackgroundTransparency = 1
         TabFrame.UICorner.CornerRadius = UDim.new(0, 0)
         TabFrame.SidebarRule.Position = UDim2.new(1, -1, 0, 0)
         TabFrame.SidebarRule.Size = UDim2.new(0, 1, 1, 0)
@@ -6242,24 +6262,27 @@ function UI:_BuildWindow(Config, startup)
         UserSub.Size = UDim2.new(1, -6, 1, 0)
         local brand = VexUI:Create("Frame", {Name = "CompactBrand", Parent = Main,
             Size = UDim2.new(0, Window.SideBarWidth, 0, Window.Topbar.Height + 13),
-            BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 190,
+            BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 190,
             ThemeID = {BackgroundColor3 = "SideBar"}})
-        VexUI:Create("TextLabel", {Name = "BrandMark", Parent = brand, Text = "ae",
-            Position = UDim2.fromOffset(15, 15), Size = UDim2.fromOffset(24, 24),
-            Font = Enum.Font.GothamBold, TextSize = 19, BackgroundTransparency = 1,
-            ZIndex = 191, ThemeID = {TextColor3 = "Accent"}})
         VexUI:Create("TextLabel", {Parent = brand, Text = Window.Name,
-            Position = UDim2.fromOffset(48, 13), Size = UDim2.new(1, -54, 0, 17),
+            Position = UDim2.fromOffset(16, 13), Size = UDim2.new(1, -28, 0, 17),
             TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1,
             ZIndex = 191, ThemeID = {TextColor3 = "Text"}})
         VexUI:Create("TextLabel", {Parent = brand, Text = Config.Subtitle or "Control panel",
-            Position = UDim2.fromOffset(48, 30), Size = UDim2.new(1, -54, 0, 14),
+            Position = UDim2.fromOffset(16, 30), Size = UDim2.new(1, -28, 0, 14),
             TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1,
             TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 191, ThemeID = {TextColor3 = "Muted"}})
         Window.PageIcon = VexUI:Create("ImageLabel", {Name = "PageIcon", Parent = Main,
             Image = GetIcon("home"), BackgroundTransparency = 1,
             Position = UDim2.new(0, Window.SideBarWidth + 18, 0, 21), Size = UDim2.fromOffset(14, 14),
             ZIndex = 200, ThemeID = {ImageColor3 = "Accent"}})
+        Window.HomePageIcon = DrawHeaderIcon(Main, "home", 14, 200)
+        Window.HomePageIcon.Name = "HomePageIcon"
+        Window.HomePageIcon.Position = Window.PageIcon.Position
+        Window.PageIcon.Visible = false
+        for _, part in ipairs(Window.HomePageIcon:GetChildren()) do
+            if part:IsA("Frame") then VexUI:AddThemeObject(part, {BackgroundColor3 = "Accent"}) end
+        end
         TitleLabel.Font = Enum.Font.GothamSemibold
         TitleLabel.TextSize = 13
         TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
