@@ -682,7 +682,6 @@ VexUI.IconAliases = {
     ["skyboxes"]="cloud-sun", ["target-time-delay"]="timer", ["sliders"]="sliders-horizontal",
     ["ui-alert"]="circle-alert", ["ui-at-sign-demo"]="at-sign", ["ui-banana-demo"]="banana",
     ["ui-button-control"]="arrow-up-right", ["ui-circle-dot"]="circle-dot", ["ui-close"]="x",
-    ["geist:logo-discord"]="external-link",
 }
 
 local IconsV2
@@ -1313,6 +1312,7 @@ function UI:_BuildWindow(Config, startup)
         Screen = UIScreen,
         Author = Config.Author or nil,
         Icon = Config.Icon or nil,
+        BrandIcon = Config.BrandIcon or "rbxassetid://137134342951348",
         ToggleKey = Config.ToggleKey or Enum.KeyCode.RightShift,
         Transparent = Config.Transparent or false,
         Theme = Config.Theme or "Dark",
@@ -1893,9 +1893,9 @@ function UI:_BuildWindow(Config, startup)
         Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitHeaderAccent)
         fitHeaderAccent()
     end
-    local function CreateLucideIcon(parent, name, size, zIndex, colorRole)
+    local function CreateControlIcon(parent, name, size, zIndex, colorRole)
         local glyph = VexUI.IconAliases[name] or name
-        local value = GetIcon("lucide:" .. glyph)
+        local value = GetIcon(glyph:find(":", 1, true) and glyph or "lucide:" .. glyph)
         local image, rect = value, nil
         if type(value) == "table" then
             image = value.Image or value[1] or ""
@@ -1925,7 +1925,7 @@ function UI:_BuildWindow(Config, startup)
             ThemeID = { BackgroundColor3 = "ElementColor", ImageColor3 = "Muted" },
         }, { VexUI:Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
         })
-        CreateLucideIcon(button, icon, 18, 202, "ToolbarIcon|Text")
+        CreateControlIcon(button, icon, 18, 202, "ToolbarIcon|Text")
         button.MouseEnter:Connect(function()
             Utility:TweenObject(button, {BackgroundTransparency = 0}, 0.12)
         end)
@@ -3360,7 +3360,7 @@ function UI:_BuildWindow(Config, startup)
             TabTitle.TextSize = 12
             if Config.SidebarHome then
                 if TabIcon then TabIcon.Visible = false end
-                Tab.HomeIcon = CreateLucideIcon(TabBack, "house", 20, 204, "NavIcon|Text")
+                Tab.HomeIcon = CreateControlIcon(TabBack, "house", 20, 204, "NavIcon|Text")
                 Tab.HomeIcon.Name = "HomeIcon"
                 Tab.HomeIcon.Position = UDim2.new(0, 12, 0.5, -7)
             end
@@ -6076,7 +6076,7 @@ function UI:_BuildWindow(Config, startup)
         query:CaptureFocus()
     end
     HeaderButton("SearchButton", "search", 0, OpenControlSearch).Position = UDim2.new(0,82,0,12)
-    local DiscordButton = HeaderButton("DiscordButton", "message-circle", 0, function()
+    local DiscordButton = HeaderButton("DiscordButton", "geist:logo-discord", 0, function()
         local copy = setclipboard or toclipboard
         if type(copy) ~= "function" then
             NotifyAction("Discord", "Clipboard is unavailable on this device.")
@@ -6152,6 +6152,7 @@ function UI:_BuildWindow(Config, startup)
         Window.NavigationStyle = "Bottom"
         Window.IconStyle = "Lucide"
         Window.ComponentStyle = "Solid"
+        Window.HeaderStyle = "Brand"
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
         Main.BackgroundTransparency = 0
@@ -6161,14 +6162,19 @@ function UI:_BuildWindow(Config, startup)
         Main.HeaderRule.BackgroundTransparency = 0.6
         TabFrame.Visible = false
         UserFrame.Visible = false
-        TitleLabel.Font = Enum.Font.Gotham
-        TitleLabel.TextSize = 11
-        TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-        VexUI:AddThemeObject(TitleLabel, {TextColor3 = "Muted"})
-        VexUI:Create("TextLabel", {Name = "CompactBrand", Parent = Main, Text = Window.Name,
-            Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(58, 28),
+        TitleLabel.Visible = false
+        VexUI:Create("ImageLabel", {Name = "BrandIcon", Parent = Main, Image = Window.BrandIcon,
+            Position = UDim2.fromOffset(16, 12), Size = UDim2.fromOffset(28, 28),
+            BackgroundTransparency = 1, ImageTransparency = 0, ImageColor3 = Color3.new(1,1,1),
+            ScaleType = Enum.ScaleType.Fit, ZIndex = 200})
+        local brand = VexUI:Create("TextLabel", {Name = "CompactBrand", Parent = Main, Text = Window.Name,
+            Position = UDim2.fromOffset(52, 12), Size = UDim2.fromOffset(58, 28),
             BackgroundTransparency = 1, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
             Font = Enum.Font.GothamSemibold, ZIndex = 200, ThemeID = {TextColor3 = "Text"}})
+        VexUI:Create("Frame", {Name = "BrandUnderline", Parent = brand,
+            Position = UDim2.new(0,0,1,-1), Size = UDim2.fromOffset(40,2),
+            BorderSizePixel = 0, ZIndex = 201, ThemeID = {BackgroundColor3 = "Accent"}},
+            {VexUI:Create("UICorner", {CornerRadius = UDim.new(1,0)})})
         for _, name in ipairs({"AppearanceButton", "SettingsButton", "DiscordButton"}) do
             local button = Main:FindFirstChild(name)
             if button then button.Visible = false end
@@ -6181,7 +6187,7 @@ function UI:_BuildWindow(Config, startup)
             for _, child in ipairs(button:GetChildren()) do
                 if child:IsA("ImageLabel") or child.Name == "AeroIcon" or child.Name == "ControlIcon" or child.Name == "AeroHeaderIcon" then child:Destroy() end
             end
-            local icon = CreateLucideIcon(button, glyph, size or 18, button.ZIndex + 1, role or "ToolbarIcon|Text")
+            local icon = CreateControlIcon(button, glyph, size or 18, button.ZIndex + 1, role or "ToolbarIcon|Text")
             icon.Name = "ControlIcon"
             return icon
         end
@@ -6204,9 +6210,9 @@ function UI:_BuildWindow(Config, startup)
             return self.Size.X.Offset / 2 - width / 2
         end
         function Window:LayoutCompactHeader()
-            TitleLabel.Position = UDim2.fromOffset(82, 12)
-            local utilitiesLeft = self:LayoutHeaderUtilities()
-            TitleLabel.Size = UDim2.fromOffset(math.max(0, utilitiesLeft - 94), 28)
+            TitleLabel.Visible = false
+            TitleLabel.Size = UDim2.fromOffset(0,0)
+            self:LayoutHeaderUtilities()
             searchButton.Position = UDim2.new(1, -100, 0, 12)
             searchButton.Size = UDim2.fromOffset(26, 28)
             CloseBtn.Position = UDim2.new(1, -36, 0, 12)
@@ -6286,7 +6292,7 @@ function UI:_BuildWindow(Config, startup)
             local oldIcon = button:FindFirstChild("SectionIcon")
             if oldIcon then oldIcon.Visible = false end
             local symbols = {Reach="ruler", Gameplay="gamepad-2", Player="user-round", System="settings"}
-            state.Glyph = CreateLucideIcon(button, symbols[state.Group] or "settings", 20, 205, "NavIcon|Text")
+            state.Glyph = CreateControlIcon(button, symbols[state.Group] or "settings", 20, 205, "NavIcon|Text")
             state.Glyph.Name = "CategoryIcon"
             state.Glyph.Position = UDim2.new(0, 10, 0.5, -10)
             state.Label = VexUI:Create("TextLabel", {Name="CategoryLabel", Parent=button, Text=state.Group,
