@@ -180,7 +180,7 @@ for name, theme in pairs(VexUI.Themes) do
 end
 
 VexUI.Themes.Dark.CardHeader = VexUI.Themes.Dark.Background
-VexUI.Themes.Dark.NavSelected = Color3.fromRGB(29,29,34)
+VexUI.Themes.Dark.NavSelected = Color3.fromRGB(32,32,32)
 VexUI.Themes.Dark.Control = Color3.fromRGB(34,34,40)
 VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(49,49,57)
 VexUI.Themes.Dark.Muted = Color3.fromRGB(153,153,172)
@@ -3430,7 +3430,6 @@ function UI:_BuildWindow(Config, startup)
         end
         Tab.NavigationFrame, Tab.NavigationTitle, Tab.NavigationIcon = TabBack, TabTitle, TabIcon
         if Config.Group then table.insert(Window.NavigationSections[Config.Group].Tabs, Tab) end
-        if Window.AttachDockHint then Window:AttachDockHint(TabBack.TextButton, Tab.Title) end
         Tab.RenderNavigation(false)
         
         local ElementFrame = VexUI:Create("Frame", {
@@ -6465,15 +6464,6 @@ function UI:_BuildWindow(Config, startup)
             end
         end
         Window:LayoutCompactHeader()
-        local function paintRail(button, active)
-            local rail = button:FindFirstChild("SelectionMark")
-            if not rail then
-                rail = VexUI:Create("Frame",{Name="SelectionMark",Parent=button,BorderSizePixel=0,
-                    Position=UDim2.new(0,0,0.5,-10),Size=UDim2.fromOffset(3,20),ZIndex=206,
-                    ThemeID={BackgroundColor3="Accent"}},{VexUI:Create("UICorner",{CornerRadius=UDim.new(1,0)})})
-            end
-            rail.Visible = active and Window.SideBarWidth > 0
-        end
         function Window:PrepareDockSection(state)
             local button = state.Header
             button.Size = UDim2.fromOffset(44, 32)
@@ -6492,7 +6482,6 @@ function UI:_BuildWindow(Config, startup)
                 Position=UDim2.fromOffset(38,0), Size=UDim2.new(1,-46,1,0), BackgroundTransparency=1,
                 TextSize=11, Font=Enum.Font.GothamMedium, TextXAlignment=Enum.TextXAlignment.Left,
                 TextTruncate=Enum.TextTruncate.AtEnd, ZIndex=206, ThemeID={TextColor3="NavIcon|Text"}})
-            self:AttachDockHint(button, state.Group)
             self:PaintDockSection(state)
         end
         function Window:PaintDockSection(state)
@@ -6501,7 +6490,6 @@ function UI:_BuildWindow(Config, startup)
             button.Text = ""
             button.Size = UDim2.fromOffset(showLabel and math.clamp(#state.Group * 7.5 + 54, 88, 160) or 44, 32)
             if self.SideBarWidth > 0 then button.Size=UDim2.fromOffset(146,32) end
-            paintRail(button,selected)
             Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.25 or 1}, 0.14)
             VexUI:AddThemeObject(button.UIStroke, {Color="Outline"})
             Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.8 or 1}, 0.14)
@@ -6521,7 +6509,6 @@ function UI:_BuildWindow(Config, startup)
             frame.Size = UDim2.fromOffset(width, subpage and pageHeight or inHeader and 28 or 32)
             if not subpage and not inHeader then
                 if self.SideBarWidth > 0 then frame.Size=UDim2.fromOffset(146,32) end
-                paintRail(frame,selected)
             end
             frame.ZIndex = 203
             frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
