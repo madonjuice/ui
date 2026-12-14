@@ -639,7 +639,7 @@ function Utility:ElText(parent, title, desc, scope)
         AutomaticSize = "Y",
         ZIndex = 16,
         FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", compact and Enum.FontWeight.Medium or Enum.FontWeight.SemiBold),
-        TextSize = compact and (touch and 13 or 12) or (touch and 15 or 14),
+        TextSize = compact and 12 or (touch and 15 or 14),
         TextColor3 = Color3.fromRGB(255, 255, 255),
         RichText = true,
         TextWrapped = true,
@@ -653,7 +653,7 @@ function Utility:ElText(parent, title, desc, scope)
         AutomaticSize = "Y",
         ZIndex = 16,
         FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular),
-        TextSize = compact and (touch and 12 or 11) or 12,
+        TextSize = compact and 11 or 12,
         TextTransparency = compact and 0 or 0.15,
         TextColor3 = Color3.fromRGB(255, 255, 255),
         RichText = true,
@@ -669,7 +669,8 @@ end
 -- One-way layout: native text determines the column height; the column determines
 -- the row height. No content node uses a percentage of its auto-sized parent height.
 function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
-    if UI.Window and UI.Window.Layout == "Compact" and sizeY == 40 then sizeY = game:GetService("UserInputService").TouchEnabled and 44 or 36 end
+    local mobile = UI.Window and UI.Window.Layout == "Compact" and game:GetService("UserInputService").TouchEnabled
+    if UI.Window and UI.Window.Layout == "Compact" and sizeY == 40 then sizeY = game:GetService("UserInputService").TouchEnabled and 38 or 36 end
     local row = VexUI:Create("Frame", {
         Name = scope .. "Row", Parent = RightScroll,
         BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.None,
@@ -692,7 +693,7 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
     end
     local inner = VexUI:Create("Frame", {
         Name = "TextColumn", Parent = card, BackgroundTransparency = 1,
-        Position = UDim2.new(0, 0, 0, 8),
+        Position = UDim2.new(0, 0, 0, mobile and 5 or 8),
         Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
         ClipsDescendants = false, ZIndex = 16,
     }, {Utility:ListLayout("V", 2)})
@@ -704,7 +705,7 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
             if uiScale then scale = scale * uiScale.Scale end
             ancestor = ancestor.Parent
         end
-        local height = math.ceil(inner.AbsoluteSize.Y / math.max(0.05, scale)) + 16
+        local height = math.ceil(inner.AbsoluteSize.Y / math.max(0.05, scale)) + (mobile and 10 or 16)
         height = math.max(sizeY or 40, height)
         if row.Size.Y.Offset ~= height then
             row.Size = UDim2.new(row.Size.X.Scale, row.Size.X.Offset, 0, height)
@@ -3835,7 +3836,7 @@ function UI:_BuildWindow(Config, startup)
             Inner.Size = UDim2.new(1, -64, 0, 0)
 
             local touch = UserInputService.TouchEnabled
-            local toggleWidth, toggleHeight = touch and (Window.Layout == "Compact" and 44 or 40) or (Window.Layout == "Compact" and 36 or 39), touch and (Window.Layout == "Compact" and 24 or 22) or 20
+            local toggleWidth, toggleHeight = touch and 40 or (Window.Layout == "Compact" and 36 or 39), touch and 22 or 20
             local knobSize = toggleHeight - 4
             local ToggleV = VexUI:Create("Frame", {
                 Parent = ToggleFrame,
@@ -4100,7 +4101,7 @@ function UI:_BuildWindow(Config, startup)
             local valueBox = VexUI:Create("TextBox", {
                 Name = "Value", Parent = card, AnchorPoint = Vector2.new(1, 0),
                 Position = UDim2.new(1, -12, 0, 8), Size = UDim2.new(0, 64, 0, 26),
-                Text = "", TextSize = UserInputService.TouchEnabled and 13 or 12, Font = Enum.Font.GothamMedium,
+                Text = "", TextSize = 12, Font = Enum.Font.GothamMedium,
                 ClearTextOnFocus = false, TextXAlignment = Window.Layout == "Compact" and Enum.TextXAlignment.Right or Enum.TextXAlignment.Center,
                 BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20,
                 ThemeID = {BackgroundColor3 = Window.Layout == "Compact" and "Slider.Placeholder|Control" or "Slider.Placeholder|Placeholder", TextColor3 = Window.Layout == "Compact" and "Slider.ValueText|Muted" or "Slider.ValueText|Accent"},
@@ -4138,7 +4139,7 @@ function UI:_BuildWindow(Config, startup)
             local inputOwner, phase, startValue
             local scrollWasEnabled, movedConnection, endedConnection
             local renderSize = UserInputService.TouchEnabled
-                and math.ceil(16 / math.max(0.05, Main.UIScale.Scale)) or (Window.Layout == "Compact" and 12 or 13)
+                and math.ceil(14 / math.max(0.05, Main.UIScale.Scale)) or (Window.Layout == "Compact" and 12 or 13)
             local function Paint()
                 local fraction = Ratio(value)
                 fill.Size = UDim2.new(fraction, 0, 1, 0)
@@ -4168,7 +4169,7 @@ function UI:_BuildWindow(Config, startup)
                     if RightScroll.Parent then RightScroll.ScrollingEnabled = scrollWasEnabled end
                 end
                 renderSize = UserInputService.TouchEnabled
-                    and math.ceil(16 / math.max(0.05, Main.UIScale.Scale)) or (Window.Layout == "Compact" and 12 or 13)
+                    and math.ceil(14 / math.max(0.05, Main.UIScale.Scale)) or (Window.Layout == "Compact" and 12 or 13)
                 if not destroyed then Paint() end
                 if notify and value ~= startValue then NotifyAction(Slider.Title, FormatValue(value)) end
             end
@@ -4186,7 +4187,7 @@ function UI:_BuildWindow(Config, startup)
                 HoldingSlider = true
                 scrollWasEnabled = RightScroll.ScrollingEnabled
                 RightScroll.ScrollingEnabled = false
-                renderSize = touch and math.ceil(16 / math.max(0.05, Main.UIScale.Scale)) or (Window.Layout == "Compact" and 12 or 13)
+                renderSize = touch and math.ceil(14 / math.max(0.05, Main.UIScale.Scale)) or (Window.Layout == "Compact" and 12 or 13)
                 Paint()
                 return true
             end
@@ -4240,7 +4241,7 @@ function UI:_BuildWindow(Config, startup)
                 textColumn.Size = inline and UDim2.new(0.52, -4, 0, 0) or UDim2.new(1, -82, 0, 0)
                 local headerHeight = math.max(22, math.ceil(textColumn.AbsoluteSize.Y / scale))
                 local height = math.max(Slider.SizeY, inline and math.max(headerHeight + 12, targetHeight)
-                    or headerHeight + targetHeight + 12)
+                    or headerHeight + targetHeight + (touch and Window.Layout == "Compact" and 4 or 12))
                 row.Size = UDim2.new(row.Size.X.Scale, row.Size.X.Offset, 0, height)
                 valueBox.Size = UDim2.fromOffset(48, 26)
                 valueBox.Position = inline and UDim2.new(1, -4, 0.5, -13) or UDim2.new(1, Window.Layout == "Compact" and -12 or -8, 0, 6)
@@ -4249,7 +4250,7 @@ function UI:_BuildWindow(Config, startup)
                     or UDim2.new(0, 8, 0, height - targetHeight - 4)
                 hit.Size = inline and UDim2.new(0.48, -52, 0, targetHeight) or UDim2.new(1, -16, 0, targetHeight)
                 if not inputOwner then
-                    renderSize = touch and math.ceil(16 / scale) or (Window.Layout == "Compact" and 12 or 13)
+                    renderSize = touch and math.ceil(14 / scale) or (Window.Layout == "Compact" and 12 or 13)
                     Paint()
                 end
             end
@@ -4427,9 +4428,9 @@ function UI:_BuildWindow(Config, startup)
             if Window.Layout == "Compact" then
                 DropFrame.BackgroundTransparency = 1
                 DropFrame.UIStroke.Transparency = 1
-                Title.Frame.TextSize = UserInputService.TouchEnabled and 13 or 12
+                Title.Frame.TextSize = 12
                 Title.Frame.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
-                Desc.Frame.TextSize = UserInputService.TouchEnabled and 12 or 11
+                Desc.Frame.TextSize = 11
                 Desc.Frame.TextTransparency = 0
                 Desc.Frame.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular)
                 VexUI:AddThemeObject(Desc.Frame, {TextColor3="Dropdown.Description|Muted"})
@@ -4439,7 +4440,7 @@ function UI:_BuildWindow(Config, startup)
             -- right-hand value selector instead of placing it over the title.
             do
                 local column = DropFrame.Frame
-                column.Position = UDim2.new(0, 12, 0, 8)
+                column.Position = UDim2.new(0, 12, 0, UserInputService.TouchEnabled and 5 or 8)
                 column.Size = UDim2.new(1, Window.Layout == "Compact" and -134 or -140, 0, 0)
                 column.AutomaticSize = Enum.AutomaticSize.Y
                 column.ClipsDescendants = false
@@ -4463,7 +4464,7 @@ function UI:_BuildWindow(Config, startup)
                 local function fitDropdownText()
                     local scale = math.max(0.05, Main.UIScale.Scale)
                     DropFrame.Size = UDim2.new(1, 0, 0,
-                        math.max(UserInputService.TouchEnabled and 44 or 36, math.ceil(column.AbsoluteSize.Y / scale) + 16))
+                        math.max(UserInputService.TouchEnabled and 38 or 36, math.ceil(column.AbsoluteSize.Y / scale) + (UserInputService.TouchEnabled and 10 or 16)))
                 end
                 column:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDropdownText)
                 Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitDropdownText)
@@ -4504,7 +4505,7 @@ function UI:_BuildWindow(Config, startup)
             if Window.Layout == "Compact" then
                 DropValueFrame.Name = "DropdownValue"
                 DropValueFrame.Position = UDim2.new(1,-12,0.5,0)
-                DropValueFrame.Size = UDim2.fromOffset(102, UserInputService.TouchEnabled and 28 or 24)
+                DropValueFrame.Size = UDim2.fromOffset(102, UserInputService.TouchEnabled and 25 or 24)
                 local _, highlight = Utility:StyleControl(DropValueFrame, "Dropdown")
                 highlightDropdown = highlight
             end
@@ -4542,7 +4543,7 @@ function UI:_BuildWindow(Config, startup)
             if Window.Layout == "Compact" then
                 DropIcon.Size = UDim2.fromOffset(13,13)
                 DropIcon.Position = UDim2.new(1,-8,0.5,0)
-                DropOptionBox.TextSize = UserInputService.TouchEnabled and 12 or 11
+                DropOptionBox.TextSize = 11
                 DropOptionBox.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
                 DropOptionBox.Size = UDim2.new(1,-31,1,0)
                 DropOptionBox.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4883,7 +4884,7 @@ function UI:_BuildWindow(Config, startup)
                 InputBox.FocusLost:Connect(function() highlightInput(false) end)
             end
             if Window.Layout == "Compact" then
-                InputBox.TextSize = UserInputService.TouchEnabled and 12 or 11
+                InputBox.TextSize = 11
                 InputBox.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
             end
             local MaxLabel
@@ -4916,7 +4917,7 @@ function UI:_BuildWindow(Config, startup)
             local function FitInputLayout()
                 local compact = Window.Layout == "Compact"
                 local scale = math.max(0.05,Main.UIScale.Scale)
-                local height = compact and (UserInputService.TouchEnabled and 28 or 24) or 25
+                local height = compact and (UserInputService.TouchEnabled and 25 or 24) or 25
                 local width = compact and (Input.MaxSymbols and 118 or 102) or 130
                 local available = InputElement.AbsoluteSize.X / scale
                 if available < (compact and 210 or 310) then
@@ -4931,7 +4932,7 @@ function UI:_BuildWindow(Config, startup)
                     InputFrame.AnchorPoint = Vector2.new(1,0.5)
                     InputFrame.Position = UDim2.new(1,compact and -12 or -10,0.5,0)
                     InputFrame.Size = UDim2.fromOffset(width,height)
-                    local rowHeight = math.max(compact and (UserInputService.TouchEnabled and 44 or 36) or 40,math.ceil(Inner.AbsoluteSize.Y/scale)+16)
+                    local rowHeight = math.max(compact and (UserInputService.TouchEnabled and 38 or 36) or 40,math.ceil(Inner.AbsoluteSize.Y/scale)+(UserInputService.TouchEnabled and 10 or 16))
                     Beeee.Size = UDim2.new(Beeee.Size.X.Scale,Beeee.Size.X.Offset,0,rowHeight)
                 end
             end
@@ -6749,6 +6750,7 @@ local notificationOrder = 0
 
 function UI:Notification(Config)
     Config = Config or {}
+    local smallToast = UserInputService.TouchEnabled
     if not notificationHost or not notificationHost.Parent then
         notificationScreen = VexUI:Create("ScreenGui", {
             Name = "VexNotifications", Parent = game:GetService("CoreGui"),
@@ -6762,8 +6764,8 @@ function UI:Notification(Config)
             AutomaticSize = Enum.AutomaticSize.Y,
             Active = false, Selectable = false, ZIndex = 2000,
         }, {
-            VexUI:Create("UISizeConstraint", {MaxSize = Vector2.new(360, 600)}),
-            Utility:ListLayout("V", 10), Utility:Padding(3),
+            VexUI:Create("UISizeConstraint", {MaxSize = Vector2.new(smallToast and 244 or 360, 600)}),
+            Utility:ListLayout("V", smallToast and 6 or 10), Utility:Padding(3),
         })
     end
     notificationOrder += 1
@@ -6778,19 +6780,19 @@ function UI:Notification(Config)
     }, {
         VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 8)}),
         Utility:GlassStroke("Outline", 1),
-        VexUI:Create("UISizeConstraint", {MinSize = Vector2.new(0, 68)}),
+        VexUI:Create("UISizeConstraint", {MinSize = Vector2.new(0, smallToast and 38 or 68)}),
     })
-    local textLeft = Config.Alert and 32 or (Config.Icon and 42 or 16)
+    local textLeft = smallToast and (Config.Alert and 28 or Config.Icon and 32 or 10) or Config.Alert and 32 or (Config.Icon and 42 or 16)
     local content = VexUI:Create("Frame", {
         Parent = card, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y,
         Size = UDim2.new(1, -textLeft - 38, 0, 0),
         Position = UDim2.new(0, textLeft, 0, 0), ZIndex = 2002,
-    }, {Utility:ListLayout("V", 5), Utility:Padding({top = 14, bottom = 18})})
+    }, {Utility:ListLayout("V", smallToast and 2 or 5), Utility:Padding({top = smallToast and 7 or 14, bottom = smallToast and 9 or 18})})
     VexUI:Create("TextLabel", {
         Parent = content, Text = Config.Alert and "AEROGUARD  ·  PLAYER ALERT" or tostring(Config.Title or "Notification"),
         BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16),
         AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true,
-        TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+        TextSize = smallToast and 11 or 13, TextXAlignment = Enum.TextXAlignment.Left,
         LayoutOrder = 1, ZIndex = 2003, ThemeID = {TextColor3 = "Text"},
     })
     if Config.Desc and tostring(Config.Desc) ~= "" then
@@ -6799,20 +6801,20 @@ function UI:Notification(Config)
             BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15),
             AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true,
             FontFace = Font.fromEnum(Enum.Font.Gotham),
-            TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+            TextSize = smallToast and 10 or 12, TextXAlignment = Enum.TextXAlignment.Left,
             LayoutOrder = 2, ZIndex = 2003, ThemeID = {TextColor3 = "Muted"},
         })
     end
     if Config.Icon then
         VexUI:Create("ImageLabel", {
             Parent = card, Image = GetIcon(Config.Icon), BackgroundTransparency = 1,
-            Position = UDim2.new(0, 16, 0, 15), Size = UDim2.new(0, 16, 0, 16),
+            Position = UDim2.fromOffset(smallToast and 9 or 16, smallToast and 7 or 15), Size = UDim2.new(0, 16, 0, 16),
             ZIndex = 2003, ThemeID = {ImageColor3 = "Accent"},
         })
     end
     local close = VexUI:Create("ImageButton", {
         Parent = card, Image = GetIcon("x"), BackgroundTransparency = 1,
-        Position = UDim2.new(1, -34, 0, 8), Size = UDim2.new(0, 28, 0, 28),
+        Position = UDim2.new(1, -34, 0, smallToast and 2 or 8), Size = UDim2.new(0, 28, 0, 28),
         ImageTransparency = 1, ZIndex = 2004,
     }, {VexUI:Create("ImageLabel", {
         Image = GetIcon("x"), BackgroundTransparency = 1,
@@ -6823,7 +6825,7 @@ function UI:Notification(Config)
         card.BackgroundTransparency = 0.12
         VexUI:Create("Frame", {
             Name = "AlertStatus", Parent = card,
-            Position = UDim2.fromOffset(16, 19), Size = UDim2.fromOffset(6, 6),
+            Position = UDim2.fromOffset(smallToast and 11 or 16, smallToast and 12 or 19), Size = UDim2.fromOffset(6, 6),
             BackgroundColor3 = Color3.fromRGB(230, 103, 114),
             BorderSizePixel = 0, ZIndex = 2003,
         }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
