@@ -1358,7 +1358,7 @@ function UI:_BuildWindow(Config, startup)
         error(failure,0)
     end
     if startup then startup:Stage("Loading modules",0.5,"Applying features and controls") end
-    local windowBackgroundTransparency = 0
+    local windowBackgroundTransparency = Config.Layout == "Compact" and 0.08 or 0
     local Window = {
         Name = Config.Name or "VexUI",
         Language = VexUI.Language,
@@ -1390,6 +1390,7 @@ function UI:_BuildWindow(Config, startup)
             or UDim2.new(0, 900, 0, 630)),
         SideBarWidth = Config.Layout == "Compact" and 0 or (Config.SideBarWidth or 176),
         TransparencyNum = math.clamp(Config.TransparencyNum or (Config.Transparent and windowBackgroundTransparency or 0), 0, 1),
+        CardTransparency = math.clamp(Config.CardTransparency or 0, 0, 1),
         User = (function()
             local user = Config.User or {}
             if user.Enabled == nil then user.Enabled = true end
@@ -6019,7 +6020,7 @@ function UI:_BuildWindow(Config, startup)
         settingsPanel = VexUI:Create("Frame", {Parent = floatingPanels, Name = "UISettings",
             AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
             Size = UDim2.new(1, -32, 1, -32), ZIndex = 1300,
-            ThemeID = {BackgroundColor3 = "Background"}},
+            BackgroundTransparency = Window.TransparencyNum, ThemeID = {BackgroundColor3 = "Background"}},
             {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 12)}),
                 Utility:GlassStroke("Outline", 1),
                 VexUI:Create("UISizeConstraint", {MaxSize = Vector2.new(560, 286)})})
@@ -6065,7 +6066,7 @@ function UI:_BuildWindow(Config, startup)
             {Utility:ListLayout("V",8), Utility:Padding({bottom = 12})})
         local function Row(title, order)
             local row = VexUI:Create("Frame", {Parent = list, Size = UDim2.new(1,-6,0,60),
-                BackgroundTransparency = 0, LayoutOrder = order, ZIndex = 1302,
+                BackgroundTransparency = Window.CardTransparency, LayoutOrder = order, ZIndex = 1302,
                 ThemeID = {BackgroundColor3 = "ElementColor"}}, {
                     VexUI:Create("UICorner", {CornerRadius = UDim.new(0,8)}),
                     Utility:GlassStroke("Outline",1),
@@ -6137,7 +6138,7 @@ function UI:_BuildWindow(Config, startup)
         searchPanel = VexUI:Create("Frame", {
             Name = "ControlSearch", Parent = Main, Position = UDim2.new(0,12,0,54),
             Size = UDim2.new(1,-24,1,-68), ZIndex = 1400,
-            ThemeID = {BackgroundColor3 = "Background"},
+            BackgroundTransparency = math.min(Window.TransparencyNum,0.08), ThemeID = {BackgroundColor3 = "Background"},
         }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0,10)}), Utility:GlassStroke()})
         local query = VexUI:Create("TextBox", {
             Parent = searchPanel, Position = UDim2.new(0,14,0,12), Size = UDim2.new(1,-74,0,36),
@@ -6292,7 +6293,6 @@ function UI:_BuildWindow(Config, startup)
         Window.FloatingAnchor = Main
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
-        Main.BackgroundTransparency = 0
         Main.HeaderAccent.Visible = false
         Main.HeaderRule.Position = UDim2.new(0, 0, 0, Window.Topbar.Height + 4)
         Main.HeaderRule.Size = UDim2.new(1, 0, 0, 1)
@@ -6430,7 +6430,7 @@ function UI:_BuildWindow(Config, startup)
         local pageHeight = UserInputService.TouchEnabled and 34 or 32
         local tabInset, tabGap = 3, 3
         local pageStrip = VexUI:Create("Frame", {Name="PageStrip", Parent=Main, Visible=false,
-            BorderSizePixel=0, ZIndex=201, ThemeID={BackgroundColor3="ElementColor"}},
+            BackgroundTransparency=Window.CardTransparency, BorderSizePixel=0, ZIndex=201, ThemeID={BackgroundColor3="ElementColor"}},
             {VexUI:Create("UICorner", {CornerRadius=UDim.new(0,10)})})
         Window.SubNavigation = horizontalList("PageTabs", UDim2.fromOffset(0,0), UDim2.fromOffset(0,0))
         Window.SubNavigation.Visible = false
