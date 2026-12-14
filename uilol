@@ -180,7 +180,7 @@ for name, theme in pairs(VexUI.Themes) do
 end
 
 VexUI.Themes.Dark.CardHeader = VexUI.Themes.Dark.Background
-VexUI.Themes.Dark.NavSelected = Color3.fromRGB(32,32,32)
+VexUI.Themes.Dark.NavSelected = Color3.fromRGB(41,41,46)
 VexUI.Themes.Dark.Control = Color3.fromRGB(34,34,40)
 VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(49,49,57)
 VexUI.Themes.Dark.Muted = Color3.fromRGB(153,153,172)
@@ -700,7 +700,8 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
     local function fitRow()
         local scale = 1
         local ancestor = row.Parent
-        while ancestor and ancestor:IsA("GuiObject") do
+        -- The tab pages sit in a Folder between the controls and the scaled window.
+        while ancestor and (ancestor:IsA("GuiObject") or ancestor:IsA("Folder")) do
             local uiScale = ancestor:FindFirstChildOfClass("UIScale")
             if uiScale then scale = scale * uiScale.Scale end
             ancestor = ancestor.Parent
@@ -1986,7 +1987,8 @@ function UI:_BuildWindow(Config, startup)
             Utility:TweenObject(button, {BackgroundTransparency = 0}, 0.12)
         end)
         button.MouseLeave:Connect(function()
-            Utility:TweenObject(button, {BackgroundTransparency = 1}, 0.12)
+            local resting = name == "SearchButton" and Window.NavigationStyle == "Adaptive" and Window.SideBarWidth > 0
+            Utility:TweenObject(button, {BackgroundTransparency = resting and 0.18 or 1}, 0.12)
         end)
         button.Activated:Connect(callback)
         return button
@@ -3411,6 +3413,10 @@ function UI:_BuildWindow(Config, startup)
         TabBack.TextButton.MouseLeave:Connect(function()Tab.Hovered=false;Tab.RenderNavigation()end)
         if Window.Layout == "Compact" then
             TabBack.Name = "Nav_" .. Tab.Title
+            if Window.NavigationStyle == "Adaptive" then
+                TabBack.UIPadding.PaddingTop = UDim.new(0,0)
+                TabBack.UIPadding.PaddingBottom = UDim.new(0,0)
+            end
             TabBack.Size = UDim2.new(1, 0, 0, UserInputService.TouchEnabled and 36 or 32)
             TabBack.UICorner.CornerRadius = UDim.new(0, 4)
             TabTitle.TextSize = 12
@@ -6275,7 +6281,7 @@ function UI:_BuildWindow(Config, startup)
         return api
     end
 
-    -- Compact shell: bottom category tabs with a second row for their pages.
+    -- Compact navigation uses a side rail and a single segmented row for the current category.
     if Window.Layout == "Compact" then
         Window.NavigationStyle = "Adaptive"
         Window.IconStyle = "Lucide"
@@ -6336,9 +6342,15 @@ function UI:_BuildWindow(Config, startup)
             self.HeaderUtilities.Position = UDim2.new(0.5, 0, 0, 12)
             return self.Size.X.Offset / 2 - width / 2
         end
-        local searchLabel = VexUI:Create("TextLabel",{Parent=searchButton, Text="Search", BackgroundTransparency=1,
-            Position=UDim2.fromOffset(36,0),Size=UDim2.new(1,-40,1,0),TextXAlignment=Enum.TextXAlignment.Left,
-            Font=Enum.Font.GothamMedium,TextSize=12,ZIndex=204,ThemeID={TextColor3="Muted"}})
+        local searchLabel = VexUI:Create("TextLabel", {Parent=searchButton, Text="Search", BackgroundTransparency=1,
+            Position=UDim2.fromOffset(34,0), Size=UDim2.new(1,-38,1,0), TextXAlignment=Enum.TextXAlignment.Left,
+            Font=Enum.Font.Gotham, TextSize=12, ZIndex=204, ThemeID={TextColor3="NavIcon|Text"}})
+        local searchKey = VexUI:Create("TextLabel", {Name="Shortcut", Parent=searchButton, Text="Ctrl K",
+            Position=UDim2.new(1,-47,0.5,-9), Size=UDim2.fromOffset(39,18), BorderSizePixel=0,
+            Font=Enum.Font.Gotham, TextSize=10, ZIndex=204, ThemeID={BackgroundColor3="Control",TextColor3="Muted"}},
+            {VexUI:Create("UICorner", {CornerRadius=UDim.new(0,5)})})
+        local searchRule = VexUI:Create("Frame", {Name="SearchRule", Parent=Main, BorderSizePixel=0,
+            BackgroundTransparency=0.3, ZIndex=200, ThemeID={BackgroundColor3="Outline"}})
         local sideRule = VexUI:Create("Frame",{Parent=Main,BorderSizePixel=0,BackgroundTransparency=0.55,
             Size=UDim2.new(0,1,1,-20),ZIndex=200,ThemeID={BackgroundColor3="Outline"}})
         function Window:LayoutCompactHeader()
@@ -6350,12 +6362,17 @@ function UI:_BuildWindow(Config, startup)
             sideRule.Position = UDim2.fromOffset(self.SideBarWidth,10)
             Main.HeaderRule.Visible = not wide
             searchLabel.Visible = wide
+            searchLabel.TextSize = compactTouch and 11 or 12
+            searchKey.Visible = wide and not UserInputService.TouchEnabled
+            searchRule.Visible = wide
+            searchRule.Position = UDim2.fromOffset(14,compactTouch and 89 or 96)
+            searchRule.Size = UDim2.fromOffset(math.max(0,self.SideBarWidth-28),1)
             TitleLabel.Visible = false
             TitleLabel.Size = UDim2.fromOffset(0,0)
             self:LayoutHeaderUtilities()
-            searchButton.Position = wide and UDim2.fromOffset(8,56) or UDim2.new(1,-100,0,12)
-            searchButton.Size = wide and UDim2.fromOffset(self.SideBarWidth-16,34) or UDim2.fromOffset(26,28)
-            searchButton.BackgroundTransparency = wide and 0 or 1
+            searchButton.Position = wide and UDim2.fromOffset(8,compactTouch and 51 or 54) or UDim2.new(1,-100,0,12)
+            searchButton.Size = wide and UDim2.fromOffset(self.SideBarWidth-16,compactTouch and 30 or 32) or UDim2.fromOffset(26,28)
+            searchButton.BackgroundTransparency = wide and 0.18 or 1
             local lens = searchButton:FindFirstChildOfClass("ImageLabel")
             if lens then lens.Position = wide and UDim2.new(0,10,0.5,-9) or UDim2.new(0.5,-9,0.5,-9) end
             CloseBtn.Position = UDim2.new(1, -36, 0, 12)
@@ -6368,13 +6385,14 @@ function UI:_BuildWindow(Config, startup)
             if self.DockNavigation then
                 local dock = self.DockNavigation
                 Main.DockRule.Visible = not wide
-                dock.Position = wide and UDim2.fromOffset(6,108) or UDim2.new(0,10,1,-40)
-                dock.Size = wide and UDim2.new(0,self.SideBarWidth-8,1,-120) or UDim2.new(1,-20,0,34)
+                local dockTop = compactTouch and 96 or 106
+                dock.Position = wide and UDim2.fromOffset(7,dockTop) or UDim2.new(0,10,1,-40)
+                dock.Size = wide and UDim2.new(0,self.SideBarWidth-7,1,-dockTop-6) or UDim2.new(1,-20,0,34)
+                dock.UIListLayout.Padding = UDim.new(0,compactTouch and 3 or 5)
                 dock.AutomaticCanvasSize = wide and Enum.AutomaticSize.Y or Enum.AutomaticSize.X
                 dock.ScrollingDirection = wide and Enum.ScrollingDirection.Y or Enum.ScrollingDirection.X
                 dock.UIListLayout.FillDirection = wide and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
                 dock.UIListLayout.VerticalAlignment = wide and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Center
-                self.SubNavigation.Position = UDim2.fromOffset(self.SideBarWidth+12,self.Topbar.Height+10)
                 self:FitPageTabs(self.DockGroup)
                 for _, tab in ipairs(self.TabList or {}) do self:PaintDockTab(tab) end
                 for _, state in pairs(self.NavigationSections or {}) do self:PaintDockSection(state) end
@@ -6399,43 +6417,62 @@ function UI:_BuildWindow(Config, startup)
         end
         Window.DockNavigation = horizontalList("BottomNavigation", UDim2.new(0, 10, 1, -40), UDim2.new(1, -20, 0, 34))
         Window.PinnedNavigation = Window.HeaderUtilities
-        Window.SubNavigation = horizontalList("PageTabs", UDim2.new(0, 12, 0, Window.Topbar.Height + 10), UDim2.new(1, -24, 0, 32))
+        local pageHeight = UserInputService.TouchEnabled and 34 or 32
+        local tabInset, tabGap = 3, 3
+        local pageStrip = VexUI:Create("Frame", {Name="PageStrip", Parent=Main, Visible=false,
+            BorderSizePixel=0, ZIndex=201, ThemeID={BackgroundColor3="ElementColor"}},
+            {VexUI:Create("UICorner", {CornerRadius=UDim.new(0,10)})})
+        Window.SubNavigation = horizontalList("PageTabs", UDim2.fromOffset(0,0), UDim2.fromOffset(0,0))
         Window.SubNavigation.Visible = false
         Window.SubNavigation.UIListLayout.Wraps = false
-        Window.SubNavigation.UIListLayout.Padding = UDim.new(0,3)
+        Window.SubNavigation.UIListLayout.Padding = UDim.new(0,tabGap)
+        Window.SubNavigation.UIPadding.PaddingLeft = UDim.new(0,tabInset)
+        Window.SubNavigation.UIPadding.PaddingRight = UDim.new(0,tabInset)
         Window.SubNavigation.ScrollBarThickness = 0
-        local pageHeight = UserInputService.TouchEnabled and 32 or 26
         local shortTitles = {["Leg Reach"]="Leg", ["Leg Reach Settings"]="Leg settings",
             ["Leg Reach 2"]="Leg 2", ["Arm Reach"]="Arm", ["Moss Stuff"]="Moss",
             ["Skyes/Misc"]="Misc", ["Gamepasses"]="Passes"}
         function Window:FitPageTabs(group)
-            local available = self.Size.X.Offset - self.SideBarWidth - 24
-            local pages, total = {}, 9
+            -- Match the left and right edges of the cards in the scrolling page.
+            local available = self.Size.X.Offset - self.SideBarWidth - 32
+            local pages, total, canShowIcons = {}, 2 * tabInset, true
             for _,page in ipairs(self.TabList) do
                 if group and page.NavigationGroup == group then
                     page.ShortTitle = available < 445 and shortTitles[page.Title] or nil
-                    page.NavigationTitle.Text = page.ShortTitle or page.Title
-                    local label = page.NavigationTitle.Text
+                    local label = page.ShortTitle or page.Title
+                    page.NavigationTitle.Text = label
                     if page.MeasuredLabel ~= label then
                         page.MeasuredLabel = label
                         page.LabelWidth = math.ceil(game:GetService("TextService"):GetTextSize(
                             label, 11, Enum.Font.Gotham, Vector2.new(4096,32)).X) + 3
                     end
-                    total += page.LabelWidth + 34 + (#pages > 0 and 3 or 0)
+                    if not page.NavigationIcon then canShowIcons = false end
+                    total += page.LabelWidth + 10 + (#pages > 0 and tabGap or 0)
                     table.insert(pages,page)
                 end
             end
             self.PageTabHeight = group and pageHeight or 0
+            self.SubNavigation.Position = UDim2.fromOffset(self.SideBarWidth+12,self.Topbar.Height+10)
             self.SubNavigation.Size = UDim2.fromOffset(available,self.PageTabHeight)
-            local icons = total <= available
-            local used = total - (icons and 0 or 24 * #pages)
-            local extra = math.clamp(math.floor((available-used)/math.max(1,#pages)),0,8)
-            for _,page in ipairs(pages) do
-                page.PageTabWidth = page.LabelWidth + (icons and 34 or 10) + extra
-                page.NavigationFrame.Size = UDim2.fromOffset(page.PageTabWidth,pageHeight)
-                page.NavigationTitle.UIPadding.PaddingLeft = UDim.new(0,icons and 25 or 5)
-                page.NavigationTitle.UIPadding.PaddingRight = UDim.new(0,icons and 8 or 5)
-                if page.NavigationIcon then page.NavigationIcon.Visible = icons end
+            pageStrip.Position = self.SubNavigation.Position
+            pageStrip.Size = self.SubNavigation.Size
+            pageStrip.Visible = group ~= nil
+            -- Give spare width to the buttons, keeping the icon and label centered together.
+            local icons = canShowIcons and total + 22 * #pages <= available
+            local spare = math.max(0,available - total - (icons and 22 * #pages or 0))
+            for index,page in ipairs(pages) do
+                local extra = math.floor(spare * index / #pages) - math.floor(spare * (index-1) / #pages)
+                local iconSpace = icons and 18 or 0
+                page.PageTabWidth = page.LabelWidth + (icons and 32 or 10) + extra
+                page.NavigationFrame.Size = UDim2.fromOffset(page.PageTabWidth,pageHeight - 2 * tabInset)
+                local title = page.NavigationTitle
+                title.TextXAlignment = Enum.TextXAlignment.Center
+                title.UIPadding.PaddingLeft = UDim.new(0,iconSpace)
+                title.UIPadding.PaddingRight = UDim.new(0,0)
+                if page.NavigationIcon then
+                    page.NavigationIcon.Visible = icons
+                    page.NavigationIcon.Position = UDim2.new(0,math.floor((page.PageTabWidth-page.LabelWidth-iconSpace)/2),0.5,0)
+                end
             end
         end
         local hint = VexUI:Create("TextLabel", {Name = "TabHint", Parent = Main, Visible = false,
@@ -6471,6 +6508,25 @@ function UI:_BuildWindow(Config, startup)
             end
         end
         Window:LayoutCompactHeader()
+        local function paintRailItem(item, button, icon, selected)
+            local compact = Window.SideBarWidth == 118
+            local iconSize = compact and 16 or 18
+            local iconLeft = compact and 8 or 10
+            if Window.SideBarWidth > 0 then
+                button.Size = UDim2.fromOffset(Window.SideBarWidth - 16,32)
+            elseif button.Size.X.Offset == 44 then
+                iconLeft = (44 - iconSize) / 2
+            end
+            icon.Size = UDim2.fromOffset(iconSize,iconSize)
+            icon.Position = UDim2.new(0,iconLeft,0.5,-iconSize/2)
+            Window:SetGlyphTint(icon, selected and "Text" or "NavIcon|Text")
+            if not item.RailArrow then
+                item.RailArrow = CreateControlIcon(button,"chevron-right",14,206,"Muted")
+                item.RailArrow.Name = "CurrentCategory"
+                item.RailArrow.Position = UDim2.new(1,-23,0.5,-7)
+            end
+            item.RailArrow.Visible = selected and Window.SideBarWidth >= 164
+        end
         function Window:PrepareDockSection(state)
             local button = state.Header
             button.Size = UDim2.fromOffset(44, 32)
@@ -6482,9 +6538,8 @@ function UI:_BuildWindow(Config, startup)
             local oldIcon = button:FindFirstChild("SectionIcon")
             if oldIcon then oldIcon.Visible = false end
             local symbols = {Reach="ruler", Gameplay="gamepad-2", Player="user-round", System="settings"}
-            state.Glyph = CreateControlIcon(button, symbols[state.Group] or "settings", 20, 205, "NavIcon|Text")
+            state.Glyph = CreateControlIcon(button, symbols[state.Group] or "settings", 18, 205, "NavIcon|Text")
             state.Glyph.Name = "CategoryIcon"
-            state.Glyph.Position = UDim2.new(0, 10, 0.5, -10)
             state.Label = VexUI:Create("TextLabel", {Name="CategoryLabel", Parent=button, Text=state.Group,
                 Position=UDim2.fromOffset(38,0), Size=UDim2.new(1,-46,1,0), BackgroundTransparency=1,
                 TextSize=11, Font=Enum.Font.GothamMedium, TextXAlignment=Enum.TextXAlignment.Left,
@@ -6496,18 +6551,16 @@ function UI:_BuildWindow(Config, startup)
             local showLabel = selected or self.SideBarWidth > 0 or self.Size.X.Offset >= 600
             button.Text = ""
             button.Size = UDim2.fromOffset(showLabel and math.clamp(#state.Group * 7.5 + 54, 88, 160) or 44, 32)
-            if self.SideBarWidth > 0 then button.Size=UDim2.fromOffset(self.SideBarWidth-18,32) end
-            Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.25 or 1}, 0.14)
-            VexUI:AddThemeObject(button.UIStroke, {Color="Outline"})
-            Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.8 or 1}, 0.14)
+            paintRailItem(state, button, state.Glyph, selected)
+            Utility:TweenObject(button, {BackgroundTransparency = selected and 0.22 or state.Hovered and 0.5 or 1}, 0.14)
+            button.UIStroke.Transparency = 1
             VexUI:AddThemeObject(button, {BackgroundColor3 = selected and "NavSelected|ElementColor" or "NavHover|ElementColor"})
             state.Label.Visible = showLabel
             state.Label.TextSize = self.SideBarWidth >= 164 and 12 or 11
-            state.Label.Position = UDim2.fromOffset(self.SideBarWidth == 118 and 32 or 38,0)
-            state.Label.Size = UDim2.new(1,self.SideBarWidth == 118 and -34 or -46,1,0)
+            state.Label.Position = UDim2.fromOffset(self.SideBarWidth == 118 and 30 or 37,0)
+            state.Label.Size = UDim2.new(1,self.SideBarWidth == 118 and -32 or -46,1,0)
             state.Label.Font = Enum.Font.Gotham
             VexUI:AddThemeObject(state.Label, {TextColor3 = selected and "Text" or "NavIcon|Text"})
-            self:SetGlyphTint(state.Glyph, selected and "Text" or "NavIcon|Text")
         end
         function Window:PaintDockTab(tab)
             local frame, title, selected = tab.NavigationFrame, tab.NavigationTitle, tab.Selected
@@ -6515,21 +6568,21 @@ function UI:_BuildWindow(Config, startup)
             local showLabel = not inHeader and (subpage or selected or self.SideBarWidth > 0 or self.Size.X.Offset >= 600)
             local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 7.5 + 54, 88, 216) or 44)
             if subpage then width = tab.PageTabWidth or width end
-            frame.Size = UDim2.fromOffset(width, subpage and pageHeight or inHeader and 28 or 32)
-            if not subpage and not inHeader then
-                if self.SideBarWidth > 0 then frame.Size=UDim2.fromOffset(self.SideBarWidth-18,32) end
-            end
+            frame.Size = UDim2.fromOffset(width, subpage and (pageHeight - 2 * tabInset) or inHeader and 28 or 32)
             frame.ZIndex = 203
-            frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
-            VexUI:AddThemeObject(frame.UIStroke, {Color="Outline"})
-            Utility:TweenObject(frame.UIStroke, {Transparency = not inHeader and selected and 0.8 or 1}, 0.14)
-            Utility:TweenObject(frame, {BackgroundTransparency = selected and 0 or tab.Hovered and 0.25 or 1}, 0.14)
+            frame.UICorner.CornerRadius = UDim.new(0, subpage and 7 or inHeader and 6 or 8)
+            frame.UIStroke.Transparency = 1
+            local activeTransparency = (subpage or inHeader) and 0 or 0.22
+            Utility:TweenObject(frame, {BackgroundTransparency = selected and activeTransparency or tab.Hovered and 0.5 or 1}, 0.14)
             VexUI:AddThemeObject(frame, {BackgroundColor3 = selected and "NavSelected|ElementColor" or "NavHover|ElementColor"})
             title.Visible = showLabel
             title.Font = Enum.Font.Gotham
             title.TextTruncate = subpage and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
-            title.Text = tab.ShortTitle or tab.Title; title.TextSize = not subpage and self.SideBarWidth > 0 and 12 or 11; title.TextTransparency = 0; title.ZIndex = 205
-            if not subpage then title.UIPadding.PaddingLeft = UDim.new(0,38) end
+            title.Text = tab.ShortTitle or tab.Title
+            title.TextSize = not subpage and self.SideBarWidth >= 164 and 12 or 11
+            title.TextTransparency = 0
+            title.ZIndex = 205
+            if not subpage then title.UIPadding.PaddingLeft = UDim.new(0,self.SideBarWidth == 118 and 30 or 37) end
             VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or "NavIcon|Text"})
             frame.TextButton.ZIndex = 207
             if tab.HomeIndicator then tab.HomeIndicator.Visible = false end
@@ -6540,12 +6593,15 @@ function UI:_BuildWindow(Config, startup)
                     else tab.DockGlyph = self:SetControlIcon(frame, inHeader and (tab.Title == "Configs" and "cloud" or "settings") or (tab.Icon or "home"), inHeader and "ToolbarIcon|Text" or "NavIcon|Text", inHeader and 18 or 20) end
                     if tab.NavigationIcon then tab.NavigationIcon.Visible = false end
                 end
-                tab.DockGlyph.Position = inHeader and UDim2.new(0.5,-9,0.5,-9) or UDim2.new(0,10,0.5,-10)
-                self:SetGlyphTint(tab.DockGlyph, inHeader and "ToolbarIcon|Text" or (selected and "Text" or "NavIcon|Text"))
+                if inHeader then
+                    tab.DockGlyph.Position = UDim2.new(0.5,-9,0.5,-9)
+                    self:SetGlyphTint(tab.DockGlyph, "ToolbarIcon|Text")
+                else
+                    paintRailItem(tab, frame, tab.DockGlyph, selected)
+                end
             elseif tab.NavigationIcon then
                 tab.NavigationIcon.ZIndex = 205
                 tab.NavigationIcon.ImageTransparency = 0
-                tab.NavigationIcon.Position = UDim2.new(0,7,0.5,0)
                 tab.NavigationIcon.Size = UDim2.fromOffset(13,13)
                 VexUI:AddThemeObject(tab.NavigationIcon, {ImageColor3 = selected and "Text" or "NavIcon|Text"})
             end
@@ -6560,7 +6616,7 @@ function UI:_BuildWindow(Config, startup)
         end
         function Window:PageGeometry(tab)
             self:FitPageTabs(tab and tab.NavigationGroup)
-            local top = self.Topbar.Height + 13 + (tab and tab.NavigationGroup and self.PageTabHeight+4 or 0)
+            local top = self.Topbar.Height + (tab and tab.NavigationGroup and self.PageTabHeight + 10 or 13)
             return self.Size.X.Offset - self.SideBarWidth - 8, math.max(0, self.Size.Y.Offset - top - self.DockHeight - 8 - (Tags > 0 and 37 or 0)), top
         end
         function Window:LayoutSidebar() self:LayoutCompactHeader() end
