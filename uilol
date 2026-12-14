@@ -807,8 +807,13 @@ local function enableDragging(handle, target)
         if (touch and input == dragInput)
             or (not touch and input.UserInputType == Enum.UserInputType.MouseMovement) then
             local delta = Vector2.new(input.Position.X, input.Position.Y) - dragStart
-            target.Position = UDim2.new(startPos.X.Scale,startPos.X.Offset + delta.X,
-                startPos.Y.Scale,startPos.Y.Offset + delta.Y)
+            local y = startPos.Y.Offset + delta.Y
+            if handle.Name == "WindowDragHandle" and target:FindFirstChild("CompactBrand") then
+                local viewport = target.Parent.AbsoluteSize.Y
+                local reserve = math.min(touch and 30 or 46, math.max(0,viewport-target.AbsoluteSize.Y))
+                y = math.max(y,reserve + target.AnchorPoint.Y*target.AbsoluteSize.Y - startPos.Y.Scale*viewport)
+            end
+            target.Position = UDim2.new(startPos.X.Scale,startPos.X.Offset + delta.X,startPos.Y.Scale,y)
         end
     end)
     local release = UserInputService.InputEnded:Connect(function(input)
@@ -3851,17 +3856,12 @@ function UI:_BuildWindow(Config, startup)
                 }),
             })
 
-            local check
             if Window.Layout == "Compact" then
-                local size = touch and 22 or 18
-                ToggleV.AnchorPoint = Vector2.new(0,0.5)
-                ToggleV.Position = UDim2.new(0,12,0.5,0)
-                ToggleV.Size = UDim2.fromOffset(size,size)
-                ToggleV.UICorner.CornerRadius = UDim.new(0,4)
-                ToggleV.Frame.Visible = false
-                Inner.Position = UDim2.fromOffset(size+10,8)
-                Inner.Size = UDim2.new(1,-size-10,0,0)
-                check = CreateControlIcon(ToggleV,"check",size-2,17,"Background")
+                Inner.AnchorPoint = Vector2.new(0,0.5)
+                Inner.Position = UDim2.new(0,0,0.5,0)
+                Title.Frame.TextYAlignment = Enum.TextYAlignment.Center
+                Desc.Frame.TextYAlignment = Enum.TextYAlignment.Center
+                ToggleV.UICorner.CornerRadius = UDim.new(1,0)
             end
             function Togglee:Lock()
                 Togglee.Locked = true
@@ -3895,14 +3895,8 @@ function UI:_BuildWindow(Config, startup)
             local knobTween
 
             local function RenderToggle(animate)
-                if check then
-                    check.Visible = Val
-                    ToggleV.BackgroundTransparency = 0
-                    VexUI:AddThemeObject(ToggleV,{BackgroundColor3=Val and "Accent" or "Control"})
-                    return
-                end
                 if knobTween then knobTween:Cancel() end
-                VexUI:AddThemeObject(ToggleV, {BackgroundColor3 = Val and "Accent" or "Outline"})
+                VexUI:AddThemeObject(ToggleV, {BackgroundColor3 = Val and (Window.Layout == "Compact" and "Text" or "Accent") or "Outline"})
                 local compact = Window.Layout == "Compact"
                 ToggleV.BackgroundTransparency = compact and (Val and 0 or 0.2) or (Val and 0.12 or 0.28)
                 if compact then VexUI:AddThemeObject(ToggleV.Frame, {BackgroundColor3=Val and "Background" or "Muted"}) end
@@ -4128,8 +4122,7 @@ function UI:_BuildWindow(Config, startup)
             if Window.Layout == "Compact" then
                 thumb.UICorner.CornerRadius = UDim.new(1, 0)
                 thumb.UIStroke.Enabled = false
-                thumb.Visible = false
-                VexUI:Create("UIGradient",{Parent=fill,Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(0.66,0.66,0.76))})
+                VexUI:AddThemeObject(fill,{BackgroundColor3="Text"})
             end
             local value = NormalizeValue(Slider.Value.Default)
             local destroyed, editing = false, false
@@ -6271,6 +6264,7 @@ function UI:_BuildWindow(Config, startup)
         Window.HeaderStyle = "Brand"
         Window.VisualStyle = "Atlas"
         Window.DarkStyle = "Violet"
+        Window.FloatingAnchor = Main
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
         Main.BackgroundTransparency = 0
@@ -6361,7 +6355,7 @@ function UI:_BuildWindow(Config, startup)
                 dock.UIListLayout.FillDirection = wide and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
                 dock.UIListLayout.VerticalAlignment = wide and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Center
                 self.SubNavigation.Position = UDim2.fromOffset(self.SideBarWidth+12,self.Topbar.Height+10)
-                self.SubNavigation.Size = UDim2.new(1,-self.SideBarWidth-24,0,32)
+                self:FitPageTabs(self.DockGroup)
                 for _, tab in ipairs(self.TabList or {}) do self:PaintDockTab(tab) end
                 for _, state in pairs(self.NavigationSections or {}) do self:PaintDockSection(state) end
             end
@@ -6387,6 +6381,28 @@ function UI:_BuildWindow(Config, startup)
         Window.PinnedNavigation = Window.HeaderUtilities
         Window.SubNavigation = horizontalList("PageTabs", UDim2.new(0, 12, 0, Window.Topbar.Height + 10), UDim2.new(1, -24, 0, 32))
         Window.SubNavigation.Visible = false
+        Window.SubNavigation.UIListLayout.Wraps = true
+        Window.SubNavigation.UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+        Window.SubNavigation.ScrollBarThickness = 0
+        Window.SubNavigation.AutomaticCanvasSize = Enum.AutomaticSize.None
+        Window.SubNavigation.ScrollingEnabled = false
+        function Window:FitPageTabs(group)
+            local count = 0
+            for _,page in ipairs(self.TabList) do
+                if group and page.NavigationGroup == group then count += 1 end
+            end
+            local available = self.Size.X.Offset - self.SideBarWidth - 24
+            local columns = math.max(1,math.min(count,math.floor((available-4)/140)))
+            local width = math.floor((available - 9 - (columns-1)*5)/columns)
+            self.PageTabHeight = math.max(0,math.ceil(count/columns)*37-5)
+            self.SubNavigation.Size = UDim2.fromOffset(available,self.PageTabHeight)
+            for _,page in ipairs(self.TabList) do
+                if group and page.NavigationGroup == group then
+                    page.PageTabWidth = width
+                    page.NavigationFrame.Size = UDim2.fromOffset(width,32)
+                end
+            end
+        end
         local hint = VexUI:Create("TextLabel", {Name = "TabHint", Parent = Main, Visible = false,
             TextSize = 11, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 900,
             ThemeID = {TextColor3 = "Text", BackgroundColor3 = "ElementColor"}},
@@ -6469,6 +6485,7 @@ function UI:_BuildWindow(Config, startup)
             local subpage, inHeader = tab.NavigationGroup ~= nil, tab.Pinned
             local showLabel = not inHeader and (subpage or selected or self.Size.X.Offset >= 600)
             local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 7.5 + 54, 88, 216) or 44)
+            if subpage then width = tab.PageTabWidth or width end
             frame.Size = UDim2.fromOffset(width, inHeader and 28 or 32)
             if not subpage and not inHeader then
                 if self.SideBarWidth > 0 then frame.Size=UDim2.fromOffset(146,38) end
@@ -6503,13 +6520,15 @@ function UI:_BuildWindow(Config, startup)
             if selected and subpage then self.NavigationSections[tab.NavigationGroup].SelectedTab = tab end
         end
         function Window:RenderDockNavigation(tab)
+            self:FitPageTabs(tab.NavigationGroup)
             self.SubNavigation.Visible = tab.NavigationGroup ~= nil
             if self.DockGroup ~= tab.NavigationGroup then self.SubNavigation.CanvasPosition = Vector2.new(0, 0) end
             self.DockGroup = tab.NavigationGroup
             for group, state in pairs(self.NavigationSections or {}) do state:SetExpanded(group == tab.NavigationGroup) end
         end
         function Window:PageGeometry(tab)
-            local top = self.Topbar.Height + 13 + (tab and tab.NavigationGroup and 36 or 0)
+            self:FitPageTabs(tab and tab.NavigationGroup)
+            local top = self.Topbar.Height + 13 + (tab and tab.NavigationGroup and self.PageTabHeight+4 or 0)
             return self.Size.X.Offset - self.SideBarWidth - 8, math.max(0, self.Size.Y.Offset - top - self.DockHeight - 8 - (Tags > 0 and 37 or 0)), top
         end
         function Window:LayoutSidebar() self:LayoutCompactHeader() end
