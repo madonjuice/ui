@@ -100,13 +100,13 @@ VexUI.DefaultProps = {
 VexUI.Themes = {
     Dark = {
         Name = "Dark",
-        Background = Color3.fromRGB(24, 24, 27),
-        SideBar = Color3.fromRGB(24, 24, 27),
-        Text = Color3.fromRGB(234, 234, 239),
-        ElementColor = Color3.fromRGB(29, 29, 32),
-        Outline = Color3.fromRGB(55, 55, 61),
-        Placeholder = Color3.fromRGB(42, 42, 47),
-        IconColor = Color3.fromRGB(234, 234, 239),
+        Background = Color3.fromRGB(0, 0, 0),
+        SideBar = Color3.fromRGB(0, 0, 0),
+        Text = Color3.fromRGB(255, 255, 255),
+        ElementColor = Color3.fromRGB(24, 24, 24),
+        Outline = Color3.fromRGB(52, 52, 52),
+        Placeholder = Color3.fromRGB(40, 40, 40),
+        IconColor = Color3.fromRGB(255, 255, 255),
     },
     Light = {
         Name = "Light",
@@ -160,7 +160,7 @@ Palette("Black & Yellow", "080808", "141414", "fffbe6", "ffd600")
 -- Semantic colors keep custom themes compatible with the component palette.
 for name, theme in pairs(VexUI.Themes) do
     theme.Accent = theme.Accent or ({
-        Dark = Color3.fromRGB(231, 231, 237),
+        Dark = Color3.fromRGB(255, 255, 255),
         Light = Color3.fromRGB(20, 116, 92),
         Forest = Color3.fromRGB(158, 207, 139),
         Amethyst = Color3.fromRGB(188, 163, 235),
@@ -177,12 +177,12 @@ for name, theme in pairs(VexUI.Themes) do
     theme.Tab = { Background = theme.Accent:Lerp(theme.SideBar, 0.91) }
 end
 
-VexUI.Themes.Dark.CardHeader = Color3.fromRGB(35, 35, 39)
-VexUI.Themes.Dark.NavSelected = Color3.fromRGB(43, 43, 48)
-VexUI.Themes.Dark.Control = Color3.fromRGB(42, 42, 47)
-VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(65, 65, 73)
-VexUI.Themes.Dark.Muted = Color3.fromRGB(152, 152, 162)
-VexUI.Themes.Dark.Slider = {Track = Color3.fromRGB(62, 62, 69), ValueText = Color3.fromRGB(152, 152, 162)}
+VexUI.Themes.Dark.CardHeader = Color3.fromRGB(31, 31, 31)
+VexUI.Themes.Dark.NavSelected = Color3.fromRGB(42, 42, 42)
+VexUI.Themes.Dark.Control = Color3.fromRGB(40, 40, 40)
+VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(65, 65, 65)
+VexUI.Themes.Dark.Muted = Color3.fromRGB(160, 160, 160)
+VexUI.Themes.Dark.Slider = {Track = Color3.fromRGB(58, 58, 58), ValueText = Color3.fromRGB(160, 160, 160)}
 VexUI.Themes.Dark.GlassPanel = VexUI.Themes.Dark.ElementColor
 VexUI.Themes.Dark.GlassEdge = VexUI.Themes.Dark.Outline
 VexUI.Themes.Carbon.SideBar = Color3.fromRGB(25, 25, 28)
