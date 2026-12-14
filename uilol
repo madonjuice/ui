@@ -103,9 +103,9 @@ VexUI.Themes = {
         Background = Color3.fromRGB(0, 0, 0),
         SideBar = Color3.fromRGB(0, 0, 0),
         Text = Color3.fromRGB(255, 255, 255),
-        ElementColor = Color3.fromRGB(24, 24, 24),
+        ElementColor = Color3.fromRGB(0, 0, 0),
         Outline = Color3.fromRGB(52, 52, 52),
-        Placeholder = Color3.fromRGB(40, 40, 40),
+        Placeholder = Color3.fromRGB(16, 16, 16),
         IconColor = Color3.fromRGB(255, 255, 255),
     },
     Light = {
@@ -177,10 +177,10 @@ for name, theme in pairs(VexUI.Themes) do
     theme.Tab = { Background = theme.Accent:Lerp(theme.SideBar, 0.91) }
 end
 
-VexUI.Themes.Dark.CardHeader = Color3.fromRGB(31, 31, 31)
-VexUI.Themes.Dark.NavSelected = Color3.fromRGB(42, 42, 42)
-VexUI.Themes.Dark.Control = Color3.fromRGB(40, 40, 40)
-VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(65, 65, 65)
+VexUI.Themes.Dark.CardHeader = Color3.fromRGB(0, 0, 0)
+VexUI.Themes.Dark.NavSelected = Color3.fromRGB(24, 24, 24)
+VexUI.Themes.Dark.Control = Color3.fromRGB(16, 16, 16)
+VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(48, 48, 48)
 VexUI.Themes.Dark.Muted = Color3.fromRGB(160, 160, 160)
 VexUI.Themes.Dark.Slider = {Track = Color3.fromRGB(58, 58, 58), ValueText = Color3.fromRGB(160, 160, 160)}
 VexUI.Themes.Dark.GlassPanel = VexUI.Themes.Dark.ElementColor
@@ -1351,7 +1351,6 @@ function UI:_BuildWindow(Config, startup)
         Screen = UIScreen,
         Author = Config.Author or nil,
         Icon = Config.Icon or nil,
-        BrandIcon = Config.BrandIcon or "rbxassetid://87539975288843",
         ToggleKey = Config.ToggleKey or Enum.KeyCode.RightShift,
         Transparent = Config.Transparent or false,
         Theme = Config.Theme or "Dark",
@@ -6249,6 +6248,7 @@ function UI:_BuildWindow(Config, startup)
         Window.ComponentStyle = "Solid"
         Window.HeaderStyle = "Brand"
         Window.VisualStyle = "Atlas"
+        Window.DarkStyle = "PureBlack"
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
         Main.BackgroundTransparency = 0
@@ -6259,12 +6259,8 @@ function UI:_BuildWindow(Config, startup)
         TabFrame.Visible = false
         UserFrame.Visible = false
         TitleLabel.Visible = false
-        VexUI:Create("ImageLabel", {Name = "BrandIcon", Parent = Main, Image = Window.BrandIcon,
-            Position = UDim2.fromOffset(16, 12), Size = UDim2.fromOffset(28, 28),
-            BackgroundTransparency = 1, ImageTransparency = 0, ImageColor3 = Color3.new(1,1,1),
-            ScaleType = Enum.ScaleType.Fit, ZIndex = 200})
         local brand = VexUI:Create("TextLabel", {Name = "CompactBrand", Parent = Main, Text = Window.Name,
-            Position = UDim2.fromOffset(52, 12), Size = UDim2.fromOffset(58, 28),
+            Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(58, 28),
             BackgroundTransparency = 1, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
             Font = Enum.Font.GothamSemibold, ZIndex = 200, ThemeID = {TextColor3 = "Text"}})
         VexUI:Create("Frame", {Name = "BrandUnderline", Parent = brand,
