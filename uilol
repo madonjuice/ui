@@ -616,9 +616,18 @@ function Utility:StyleControl(object, scope)
     VexUI:AddThemeObject(edge, {Color="ControlOutline|Outline"})
     local gradient = edge:FindFirstChildOfClass("UIGradient")
     if gradient then gradient.Enabled = false end
-    object.MouseEnter:Connect(function() Utility:TweenObject(edge, {Transparency=0.25}, 0.12) end)
-    object.MouseLeave:Connect(function() Utility:TweenObject(edge, {Transparency=0.65}, 0.12) end)
-    return edge
+    local hovered, active = false, false
+    local function paint()
+        Utility:TweenObject(edge,{Transparency=active and 0.12 or hovered and 0.25 or 0.65},0.12)
+    end
+    object.MouseEnter:Connect(function() hovered=true; paint() end)
+    object.MouseLeave:Connect(function() hovered=false; paint() end)
+    local function highlight(value)
+        active = value
+        VexUI:AddThemeObject(edge,{Color=active and "Accent" or "ControlOutline|Outline"})
+        paint()
+    end
+    return edge, highlight
 end
 
 function Utility:ElText(parent, title, desc, scope)
@@ -3826,7 +3835,7 @@ function UI:_BuildWindow(Config, startup)
             Inner.Size = UDim2.new(1, -64, 0, 0)
 
             local touch = UserInputService.TouchEnabled
-            local toggleWidth, toggleHeight = touch and (Window.Layout == "Compact" and 48 or 40) or (Window.Layout == "Compact" and 40 or 39), touch and (Window.Layout == "Compact" and 26 or 22) or (Window.Layout == "Compact" and 22 or 20)
+            local toggleWidth, toggleHeight = touch and (Window.Layout == "Compact" and 44 or 40) or (Window.Layout == "Compact" and 36 or 39), touch and (Window.Layout == "Compact" and 24 or 22) or 20
             local knobSize = toggleHeight - 4
             local ToggleV = VexUI:Create("Frame", {
                 Parent = ToggleFrame,
@@ -4431,7 +4440,7 @@ function UI:_BuildWindow(Config, startup)
             do
                 local column = DropFrame.Frame
                 column.Position = UDim2.new(0, 12, 0, 8)
-                column.Size = UDim2.new(1, -140, 0, 0)
+                column.Size = UDim2.new(1, Window.Layout == "Compact" and -134 or -140, 0, 0)
                 column.AutomaticSize = Enum.AutomaticSize.Y
                 column.ClipsDescendants = false
                 local padding = column:FindFirstChildOfClass("UIPadding")
@@ -4491,11 +4500,13 @@ function UI:_BuildWindow(Config, startup)
                 })
             })
 
+            local highlightDropdown
             if Window.Layout == "Compact" then
                 DropValueFrame.Name = "DropdownValue"
                 DropValueFrame.Position = UDim2.new(1,-12,0.5,0)
-                DropValueFrame.Size = UDim2.fromOffset(119, UserInputService.TouchEnabled and 32 or 28)
-                Utility:StyleControl(DropValueFrame, "Dropdown")
+                DropValueFrame.Size = UDim2.fromOffset(102, UserInputService.TouchEnabled and 28 or 24)
+                local _, highlight = Utility:StyleControl(DropValueFrame, "Dropdown")
+                highlightDropdown = highlight
             end
 
             local DropIcon = VexUI:Create("ImageLabel", {
@@ -4529,11 +4540,11 @@ function UI:_BuildWindow(Config, startup)
             })
 
             if Window.Layout == "Compact" then
-                DropIcon.Size = UDim2.fromOffset(16,16)
+                DropIcon.Size = UDim2.fromOffset(13,13)
                 DropIcon.Position = UDim2.new(1,-8,0.5,0)
                 DropOptionBox.TextSize = UserInputService.TouchEnabled and 12 or 11
                 DropOptionBox.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
-                DropOptionBox.Size = UDim2.new(1,-36,1,0)
+                DropOptionBox.Size = UDim2.new(1,-31,1,0)
                 DropOptionBox.TextTruncate = Enum.TextTruncate.AtEnd
             end
 
@@ -4582,6 +4593,7 @@ function UI:_BuildWindow(Config, startup)
 
             local function openDropdown()
                 DropOpen = true
+                if highlightDropdown then highlightDropdown(true) end
                 task.defer(function()
                     local contentH = ListLayout.AbsoluteContentSize.Y
                     if contentH == 0 then contentH = #Dropdown.Option * 30 end
@@ -4622,6 +4634,7 @@ function UI:_BuildWindow(Config, startup)
 
             local function closeDropdown()
                 DropOpen = false
+                if highlightDropdown then highlightDropdown(false) end
                 Utility:TweenObject(DropElementFrame, {Size = UDim2.new(1, 0, 0, 0)}, Dropdown.ASpeed, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
                 Utility:TweenObject(ScrollingFrame.UIPadding, {PaddingTop = UDim.new(0, 0), PaddingBottom = UDim.new(0, 0)}, Dropdown.ASpeed, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
                 Utility:TweenObject(DropIcon, {Rotation = 0}, 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
@@ -4864,7 +4877,11 @@ function UI:_BuildWindow(Config, startup)
                 })
             })
 
-            Utility:StyleControl(InputFrame, "Input")
+            local _, highlightInput = Utility:StyleControl(InputFrame, "Input")
+            if highlightInput then
+                InputBox.Focused:Connect(function() highlightInput(true) end)
+                InputBox.FocusLost:Connect(function() highlightInput(false) end)
+            end
             if Window.Layout == "Compact" then
                 InputBox.TextSize = UserInputService.TouchEnabled and 12 or 11
                 InputBox.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
@@ -4898,27 +4915,28 @@ function UI:_BuildWindow(Config, startup)
 
             local function FitInputLayout()
                 local compact = Window.Layout == "Compact"
-                local fieldHeight = compact and (UserInputService.TouchEnabled and 32 or 28) or 25
-                local inset = compact and 12 or 8
-                local narrow = InputElement.AbsoluteSize.X < 310
-                if narrow then
-                    Inner.Size = UDim2.new(1, -inset * 2, 0, 0)
-                    InputFrame.AnchorPoint = Vector2.new(0, 0)
-                    InputFrame.Size = UDim2.new(1, -inset * 2, 0, fieldHeight)
-                    local y = Inner.Position.Y.Offset + Inner.AbsoluteSize.Y + 8
-                    InputFrame.Position = UDim2.new(0, inset, 0, y)
-                    Beeee.Size = UDim2.new(Beeee.Size.X.Scale, Beeee.Size.X.Offset, 0, y + fieldHeight + 8)
+                local scale = math.max(0.05,Main.UIScale.Scale)
+                local height = compact and (UserInputService.TouchEnabled and 28 or 24) or 25
+                local width = compact and (Input.MaxSymbols and 118 or 102) or 130
+                local available = InputElement.AbsoluteSize.X / scale
+                if available < (compact and 210 or 310) then
+                    Inner.Size = UDim2.new(1,-16,0,0)
+                    InputFrame.AnchorPoint = Vector2.new(0,0)
+                    InputFrame.Size = UDim2.new(1,-24,0,height)
+                    local y = Inner.Position.Y.Offset + math.ceil(Inner.AbsoluteSize.Y / scale) + 4
+                    InputFrame.Position = UDim2.fromOffset(12,y)
+                    Beeee.Size = UDim2.new(Beeee.Size.X.Scale,Beeee.Size.X.Offset,0,y+height+8)
                 else
-                    Inner.Size = UDim2.new(1, compact and -154 or -150, 0, 0)
-                    InputFrame.AnchorPoint = Vector2.new(1, 0.5)
-                    InputFrame.Position = UDim2.new(1, compact and -12 or -10, 0.5, 0)
-                    InputFrame.Size = UDim2.new(0, 130, 0, fieldHeight)
+                    Inner.Size = UDim2.new(1,-width-20,0,0)
+                    InputFrame.AnchorPoint = Vector2.new(1,0.5)
+                    InputFrame.Position = UDim2.new(1,compact and -12 or -10,0.5,0)
+                    InputFrame.Size = UDim2.fromOffset(width,height)
+                    local rowHeight = math.max(compact and (UserInputService.TouchEnabled and 44 or 36) or 40,math.ceil(Inner.AbsoluteSize.Y/scale)+16)
+                    Beeee.Size = UDim2.new(Beeee.Size.X.Scale,Beeee.Size.X.Offset,0,rowHeight)
                 end
             end
             InputElement:GetPropertyChangedSignal("AbsoluteSize"):Connect(FitInputLayout)
-            Inner:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-                if InputElement.AbsoluteSize.X < 310 then FitInputLayout() end
-            end)
+            Inner:GetPropertyChangedSignal("AbsoluteSize"):Connect(FitInputLayout)
             task.defer(FitInputLayout)
 
             function Input:Lock()
