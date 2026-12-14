@@ -107,7 +107,7 @@ VexUI.Themes = {
         Outline = Color3.fromRGB(44,44,44),
         Placeholder = Color3.fromRGB(26,26,26),
         IconColor = Color3.fromRGB(232,232,232),
-        Accent = Color3.fromRGB(169,112,255),
+        Accent = Color3.fromRGB(102,199,255),
     },
     Light = {
         Name = "Light",
@@ -6295,7 +6295,7 @@ function UI:_BuildWindow(Config, startup)
         Window.ComponentStyle = "Solid"
         Window.HeaderStyle = "Brand"
         Window.VisualStyle = "Atlas"
-        Window.DarkStyle = "Violet"
+        Window.DarkStyle = "SkyBlue"
         Window.FloatingAnchor = Main
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
