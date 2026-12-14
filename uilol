@@ -100,13 +100,13 @@ VexUI.DefaultProps = {
 VexUI.Themes = {
     Dark = {
         Name = "Dark",
-        Background = Color3.fromRGB(0, 0, 0),
-        SideBar = Color3.fromRGB(0, 0, 0),
-        Text = Color3.fromRGB(255, 255, 255),
-        ElementColor = Color3.fromRGB(24, 24, 24),
-        Outline = Color3.fromRGB(52, 52, 52),
-        Placeholder = Color3.fromRGB(12, 12, 12),
-        IconColor = Color3.fromRGB(255, 255, 255),
+        Background = Color3.fromRGB(24, 24, 27),
+        SideBar = Color3.fromRGB(24, 24, 27),
+        Text = Color3.fromRGB(234, 234, 239),
+        ElementColor = Color3.fromRGB(29, 29, 32),
+        Outline = Color3.fromRGB(55, 55, 61),
+        Placeholder = Color3.fromRGB(42, 42, 47),
+        IconColor = Color3.fromRGB(234, 234, 239),
     },
     Light = {
         Name = "Light",
@@ -160,11 +160,15 @@ Palette("Black & Yellow", "080808", "141414", "fffbe6", "ffd600")
 -- Semantic colors keep custom themes compatible with the component palette.
 for name, theme in pairs(VexUI.Themes) do
     theme.Accent = theme.Accent or ({
-        Dark = Color3.fromRGB(177, 195, 220),
+        Dark = Color3.fromRGB(231, 231, 237),
         Light = Color3.fromRGB(20, 116, 92),
         Forest = Color3.fromRGB(158, 207, 139),
         Amethyst = Color3.fromRGB(188, 163, 235),
     })[name]
+    theme.CardHeader = theme.ElementColor:Lerp(theme.Text, 0.025)
+    theme.NavSelected = theme.ElementColor:Lerp(theme.Text, 0.06)
+    theme.Control = theme.ElementColor:Lerp(theme.Text, 0.06)
+    theme.ControlOutline = theme.Outline
     theme.ToolbarIcon = theme.Text
     theme.NavIcon = theme.Text:Lerp(theme.Background, 0.12)
     theme.GlassPanel = theme.ElementColor:Lerp(theme.Accent, 0.14)
@@ -173,6 +177,14 @@ for name, theme in pairs(VexUI.Themes) do
     theme.Tab = { Background = theme.Accent:Lerp(theme.SideBar, 0.91) }
 end
 
+VexUI.Themes.Dark.CardHeader = Color3.fromRGB(35, 35, 39)
+VexUI.Themes.Dark.NavSelected = Color3.fromRGB(43, 43, 48)
+VexUI.Themes.Dark.Control = Color3.fromRGB(42, 42, 47)
+VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(65, 65, 73)
+VexUI.Themes.Dark.Muted = Color3.fromRGB(152, 152, 162)
+VexUI.Themes.Dark.Slider = {Track = Color3.fromRGB(62, 62, 69), ValueText = Color3.fromRGB(152, 152, 162)}
+VexUI.Themes.Dark.GlassPanel = VexUI.Themes.Dark.ElementColor
+VexUI.Themes.Dark.GlassEdge = VexUI.Themes.Dark.Outline
 VexUI.Themes.Carbon.SideBar = Color3.fromRGB(25, 25, 28)
 VexUI.Themes.Carbon.CardHeader = Color3.fromRGB(34, 34, 38)
 VexUI.Themes.Carbon.NavSelected = Color3.fromRGB(39, 39, 44)
@@ -583,13 +595,39 @@ function Utility:Search(Window, cfg)
     table.insert(Window.SearchIndex, cfg)
 end
 
+function Utility:StyleControl(object, scope)
+    if not (UI.Window and UI.Window.Layout == "Compact") then return end
+    object.BackgroundTransparency = 0
+    object.BorderSizePixel = 0
+    local bindings = {}
+    local current = VexUI.Objects[object]
+    for property, role in pairs(current and current.Properties or {}) do bindings[property] = role end
+    bindings.BackgroundColor3 = Utility:T(scope, "Control", "Control|Placeholder")
+    VexUI:AddThemeObject(object, bindings)
+    local corner = object:FindFirstChildOfClass("UICorner") or VexUI:Create("UICorner", {Parent=object})
+    corner.CornerRadius = UDim.new(0,6)
+    local edge = object:FindFirstChildOfClass("UIStroke") or VexUI:Create("UIStroke", {Parent=object})
+    edge.Thickness = 1
+    edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    edge.LineJoinMode = Enum.LineJoinMode.Round
+    edge.Transparency = 0.65
+    VexUI:AddThemeObject(edge, {Color="ControlOutline|Outline"})
+    local gradient = edge:FindFirstChildOfClass("UIGradient")
+    if gradient then gradient.Enabled = false end
+    object.MouseEnter:Connect(function() Utility:TweenObject(edge, {Transparency=0.25}, 0.12) end)
+    object.MouseLeave:Connect(function() Utility:TweenObject(edge, {Transparency=0.65}, 0.12) end)
+    return edge
+end
+
 function Utility:ElText(parent, title, desc, scope)
+    local compact = UI.Window and UI.Window.Layout == "Compact"
+    local touch = game:GetService("UserInputService").TouchEnabled
     local Title = Text(parent, title, {
         Size = UDim2.new(1, 0, 0, 20),
         AutomaticSize = "Y",
         ZIndex = 16,
-        FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.SemiBold),
-        TextSize = UI.Window and UI.Window.Layout == "Compact" and 12 or (game:GetService("UserInputService").TouchEnabled and 15 or 14),
+        FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", compact and Enum.FontWeight.Medium or Enum.FontWeight.SemiBold),
+        TextSize = compact and (touch and 13 or 12) or (touch and 15 or 14),
         TextColor3 = Color3.fromRGB(255, 255, 255),
         RichText = true,
         TextWrapped = true,
@@ -603,8 +641,8 @@ function Utility:ElText(parent, title, desc, scope)
         AutomaticSize = "Y",
         ZIndex = 16,
         FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular),
-        TextSize = 12,
-        TextTransparency = 0.15,
+        TextSize = compact and (touch and 12 or 11) or 12,
+        TextTransparency = compact and 0 or 0.15,
         TextColor3 = Color3.fromRGB(255, 255, 255),
         RichText = true,
         TextWrapped = true,
@@ -619,7 +657,7 @@ end
 -- One-way layout: native text determines the column height; the column determines
 -- the row height. No content node uses a percentage of its auto-sized parent height.
 function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
-    if UI.Window and UI.Window.Layout == "Compact" and sizeY == 40 then sizeY = game:GetService("UserInputService").TouchEnabled and 40 or 32 end
+    if UI.Window and UI.Window.Layout == "Compact" and sizeY == 40 then sizeY = game:GetService("UserInputService").TouchEnabled and 44 or 36 end
     local row = VexUI:Create("Frame", {
         Name = scope .. "Row", Parent = RightScroll,
         BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.None,
@@ -636,6 +674,7 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
         VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 10)}),
     })
     if UI.Window and UI.Window.Layout == "Compact" then
+        card.BackgroundTransparency = 1
         local outline = card:FindFirstChildOfClass("UIStroke")
         if outline then outline.Transparency = 1 end
     end
@@ -3786,7 +3825,7 @@ function UI:_BuildWindow(Config, startup)
             local ToggleV = VexUI:Create("Frame", {
                 Parent = ToggleFrame,
                 AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, -10, 0.5, 0),
+                Position = UDim2.new(1, Window.Layout == "Compact" and -12 or -10, 0.5, 0),
                 ClipsDescendants = true,
                 BackgroundTransparency = 0.5,
                 Size = UDim2.new(0, toggleWidth, 0, toggleHeight),
@@ -3845,10 +3884,12 @@ function UI:_BuildWindow(Config, startup)
             local function RenderToggle(animate)
                 if knobTween then knobTween:Cancel() end
                 VexUI:AddThemeObject(ToggleV, {BackgroundColor3 = Val and "Accent" or "Outline"})
-                ToggleV.BackgroundTransparency = Val and 0.12 or 0.28
+                local compact = Window.Layout == "Compact"
+                ToggleV.BackgroundTransparency = compact and (Val and 0 or 0.2) or (Val and 0.12 or 0.28)
+                if compact then VexUI:AddThemeObject(ToggleV.Frame, {BackgroundColor3=Val and "Background" or "Muted"}) end
                 local properties = {
                     Position = UDim2.new(0, Val and (toggleWidth - toggleHeight / 2) or toggleHeight / 2, 0.5, 0),
-                    BackgroundTransparency = Val and 0 or 0.55,
+                    BackgroundTransparency = compact and 0 or (Val and 0 or 0.55),
                     Size = UDim2.new(0, knobSize, 0, knobSize),
                 }
                 if animate then
@@ -4040,7 +4081,7 @@ function UI:_BuildWindow(Config, startup)
                 Text = "", TextSize = UserInputService.TouchEnabled and 13 or 12, Font = Enum.Font.GothamMedium,
                 ClearTextOnFocus = false, TextXAlignment = Window.Layout == "Compact" and Enum.TextXAlignment.Right or Enum.TextXAlignment.Center,
                 BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20,
-                ThemeID = {BackgroundColor3 = "Slider.Placeholder|Placeholder", TextColor3 = "Slider.ValueText|Accent"},
+                ThemeID = {BackgroundColor3 = Window.Layout == "Compact" and "Slider.Placeholder|Control" or "Slider.Placeholder|Placeholder", TextColor3 = Window.Layout == "Compact" and "Slider.ValueText|Muted" or "Slider.ValueText|Accent"},
             }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 5)})})
             local hit = VexUI:Create("TextButton", {
                 Name = "SliderHit", Parent = card, Position = UDim2.new(0, 8, 0, 34),
@@ -4156,10 +4197,12 @@ function UI:_BuildWindow(Config, startup)
                 if Slider.Locked then valueBox:ReleaseFocus(); return end
                 StopDrag(false)
                 editing = true
+                if Window.Layout == "Compact" then Utility:TweenObject(valueBox, {BackgroundTransparency=0}, 0.12) end
             end)
             valueBox.FocusLost:Connect(function()
                 if destroyed then return end
                 editing = false
+                if Window.Layout == "Compact" then Utility:TweenObject(valueBox, {BackgroundTransparency=1}, 0.12) end
                 local previous = value
                 local entered = Finite(valueBox.Text, nil)
                 if not Slider.Locked and entered then Set(entered, false) else Paint() end
@@ -4358,6 +4401,17 @@ function UI:_BuildWindow(Config, startup)
                 }),
             })
 
+            if Window.Layout == "Compact" then
+                DropFrame.BackgroundTransparency = 1
+                DropFrame.UIStroke.Transparency = 1
+                Title.Frame.TextSize = UserInputService.TouchEnabled and 13 or 12
+                Title.Frame.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
+                Desc.Frame.TextSize = UserInputService.TouchEnabled and 12 or 11
+                Desc.Frame.TextTransparency = 0
+                Desc.Frame.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular)
+                VexUI:AddThemeObject(Desc.Frame, {TextColor3="Dropdown.Description|Muted"})
+            end
+
             -- Use the same vertical text flow as other controls, reserving the
             -- right-hand value selector instead of placing it over the title.
             do
@@ -4386,7 +4440,7 @@ function UI:_BuildWindow(Config, startup)
                 local function fitDropdownText()
                     local scale = math.max(0.05, Main.UIScale.Scale)
                     DropFrame.Size = UDim2.new(1, 0, 0,
-                        math.max(UserInputService.TouchEnabled and 44 or 32, math.ceil(column.AbsoluteSize.Y / scale) + 16))
+                        math.max(UserInputService.TouchEnabled and 44 or 36, math.ceil(column.AbsoluteSize.Y / scale) + 16))
                 end
                 column:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitDropdownText)
                 Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitDropdownText)
@@ -4423,6 +4477,13 @@ function UI:_BuildWindow(Config, startup)
                 })
             })
 
+            if Window.Layout == "Compact" then
+                DropValueFrame.Name = "DropdownValue"
+                DropValueFrame.Position = UDim2.new(1,-12,0.5,0)
+                DropValueFrame.Size = UDim2.fromOffset(119, UserInputService.TouchEnabled and 32 or 28)
+                Utility:StyleControl(DropValueFrame, "Dropdown")
+            end
+
             local DropIcon = VexUI:Create("ImageLabel", {
                 Parent = DropValueFrame,
                 AnchorPoint = Vector2.new(1, 0.5),
@@ -4452,6 +4513,15 @@ function UI:_BuildWindow(Config, startup)
                     TextColor3 = "Dropdown.Text|Text"
                 }
             })
+
+            if Window.Layout == "Compact" then
+                DropIcon.Size = UDim2.fromOffset(16,16)
+                DropIcon.Position = UDim2.new(1,-8,0.5,0)
+                DropOptionBox.TextSize = UserInputService.TouchEnabled and 12 or 11
+                DropOptionBox.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
+                DropOptionBox.Size = UDim2.new(1,-36,1,0)
+                DropOptionBox.TextTruncate = Enum.TextTruncate.AtEnd
+            end
 
             local DropDownTRG = VexUI:Create("TextButton", {
                 Parent = DropFrame,
@@ -4622,6 +4692,16 @@ function UI:_BuildWindow(Config, startup)
                         VexUI:Create("UIPadding", { PaddingLeft = UDim.new(0, 8) })
                     })
 
+                    if Window.Layout == "Compact" then
+                        DropElement.Size = UDim2.new(1,-4,0,UserInputService.TouchEnabled and 34 or 28)
+                        DropElement.UICorner.CornerRadius = UDim.new(0,6)
+                        DropElement.UIStroke.Transparency = 1
+                        VexUI:AddThemeObject(DropElement, {BackgroundColor3="Control|ElementColor"})
+                        DropElementTRG.TextXAlignment = Enum.TextXAlignment.Left
+                        DropElementTRG.TextTransparency = 0.15
+                        DropElementTRG.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
+                    end
+
                     local itemEntry = { DropElement = DropElement, Selected = false }
                     Items[#Items + 1] = itemEntry
 
@@ -4770,6 +4850,11 @@ function UI:_BuildWindow(Config, startup)
                 })
             })
 
+            Utility:StyleControl(InputFrame, "Input")
+            if Window.Layout == "Compact" then
+                InputBox.TextSize = UserInputService.TouchEnabled and 12 or 11
+                InputBox.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
+            end
             local MaxLabel
             if Input.MaxSymbols then
                 MaxLabel = VexUI:Create("TextLabel", {
@@ -4798,19 +4883,22 @@ function UI:_BuildWindow(Config, startup)
             end
 
             local function FitInputLayout()
+                local compact = Window.Layout == "Compact"
+                local fieldHeight = compact and (UserInputService.TouchEnabled and 32 or 28) or 25
+                local inset = compact and 12 or 8
                 local narrow = InputElement.AbsoluteSize.X < 310
                 if narrow then
-                    Inner.Size = UDim2.new(1, -16, 0, 0)
+                    Inner.Size = UDim2.new(1, -inset * 2, 0, 0)
                     InputFrame.AnchorPoint = Vector2.new(0, 0)
-                    InputFrame.Size = UDim2.new(1, -16, 0, 25)
+                    InputFrame.Size = UDim2.new(1, -inset * 2, 0, fieldHeight)
                     local y = Inner.Position.Y.Offset + Inner.AbsoluteSize.Y + 8
-                    InputFrame.Position = UDim2.new(0, 8, 0, y)
-                    Beeee.Size = UDim2.new(Beeee.Size.X.Scale, Beeee.Size.X.Offset, 0, y + 33)
+                    InputFrame.Position = UDim2.new(0, inset, 0, y)
+                    Beeee.Size = UDim2.new(Beeee.Size.X.Scale, Beeee.Size.X.Offset, 0, y + fieldHeight + 8)
                 else
-                    Inner.Size = UDim2.new(1, -150, 0, 0)
+                    Inner.Size = UDim2.new(1, compact and -154 or -150, 0, 0)
                     InputFrame.AnchorPoint = Vector2.new(1, 0.5)
-                    InputFrame.Position = UDim2.new(1, -10, 0.5, 0)
-                    InputFrame.Size = UDim2.new(0, 130, 0, 25)
+                    InputFrame.Position = UDim2.new(1, compact and -12 or -10, 0.5, 0)
+                    InputFrame.Size = UDim2.new(0, 130, 0, fieldHeight)
                 end
             end
             InputElement:GetPropertyChangedSignal("AbsoluteSize"):Connect(FitInputLayout)
@@ -4932,6 +5020,13 @@ function UI:_BuildWindow(Config, startup)
                     })
                 })
             })
+            Utility:StyleControl(KeyFrame, "Keybind")
+            if Window.Layout == "Compact" then
+                KeyFrame.Position = UDim2.new(1,-12,0.5,0)
+                KeyFrame.Size = UDim2.fromOffset(40,UserInputService.TouchEnabled and 30 or 26)
+                KeyFrame.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
+                Inner.Size = UDim2.new(1,-64,0,0)
+            end
             local listening = false
 
             function Keybind:Lock()
@@ -6153,6 +6248,7 @@ function UI:_BuildWindow(Config, startup)
         Window.IconStyle = "Lucide"
         Window.ComponentStyle = "Solid"
         Window.HeaderStyle = "Brand"
+        Window.VisualStyle = "Atlas"
         Window.DockHeight = 46
         Main.UICorner.CornerRadius = UDim.new(0, 10)
         Main.BackgroundTransparency = 0
@@ -6306,9 +6402,9 @@ function UI:_BuildWindow(Config, startup)
             local button, selected = state.Header, state.Expanded
             local showLabel = selected or self.Size.X.Offset >= 600
             button.Text = ""
-            button.Size = UDim2.fromOffset(showLabel and math.clamp(#state.Group * 7 + 44, 76, 140) or 44, 32)
+            button.Size = UDim2.fromOffset(showLabel and math.clamp(#state.Group * 7.5 + 54, 88, 160) or 44, 32)
             Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.6 or 1}, 0.14)
-            Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.8 or 1}, 0.14)
+            Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.45 or 1}, 0.14)
             VexUI:AddThemeObject(button, {BackgroundColor3 = "NavSelected|ElementColor"})
             state.Label.Visible = showLabel
             VexUI:AddThemeObject(state.Label, {TextColor3 = selected and "Text" or "NavIcon|Text"})
@@ -6322,7 +6418,7 @@ function UI:_BuildWindow(Config, startup)
             frame.Size = UDim2.fromOffset(width, inHeader and 28 or 32)
             frame.ZIndex = 203
             frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
-            Utility:TweenObject(frame.UIStroke, {Transparency = not inHeader and selected and 0.8 or 1}, 0.14)
+            Utility:TweenObject(frame.UIStroke, {Transparency = not inHeader and selected and 0.45 or 1}, 0.14)
             Utility:TweenObject(frame, {BackgroundTransparency = selected and 0 or tab.Hovered and 0.6 or 1}, 0.14)
             VexUI:AddThemeObject(frame, {BackgroundColor3 = "NavSelected|ElementColor"})
             title.Visible = showLabel
@@ -6372,8 +6468,8 @@ function UI:_BuildWindow(Config, startup)
                 Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), ZIndex = 205})
             self:SetControlIcon(button, options.Icon or "messages-square", "ToolbarIcon|Text", 18)
             button.Activated:Connect(options.Callback)
-            button.MouseEnter:Connect(function() button.BackgroundTransparency = 0.45 end)
-            button.MouseLeave:Connect(function() button.BackgroundTransparency = 1 end)
+            button.MouseEnter:Connect(function() Utility:TweenObject(button, {BackgroundTransparency=0}, 0.12) end)
+            button.MouseLeave:Connect(function() Utility:TweenObject(button, {BackgroundTransparency=1}, 0.12) end)
             self:AttachDockHint(button, options.Name)
             self:LayoutCompactHeader()
             return button
