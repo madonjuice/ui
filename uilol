@@ -167,7 +167,8 @@ for name, theme in pairs(VexUI.Themes) do
         Amethyst = Color3.fromRGB(188, 163, 235),
     })[name]
     theme.CardHeader = theme.ElementColor:Lerp(theme.Text, 0.025)
-    theme.NavSelected = theme.ElementColor:Lerp(theme.Text, 0.06)
+    theme.NavSelected = theme.Background:Lerp(theme.Accent, 0.15)
+    theme.NavHover = theme.Background:Lerp(theme.Text, 0.075)
     theme.Control = theme.ElementColor:Lerp(theme.Text, 0.06)
     theme.ControlOutline = theme.Outline
     theme.ToolbarIcon = theme.Text
@@ -179,11 +180,11 @@ for name, theme in pairs(VexUI.Themes) do
 end
 
 VexUI.Themes.Dark.CardHeader = VexUI.Themes.Dark.Background
-VexUI.Themes.Dark.NavSelected = Color3.fromRGB(29,29,34)
+VexUI.Themes.Dark.NavSelected = Color3.fromRGB(39,37,61)
 VexUI.Themes.Dark.Control = Color3.fromRGB(34,34,40)
 VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(49,49,57)
 VexUI.Themes.Dark.Muted = Color3.fromRGB(153,153,172)
-VexUI.Themes.Dark.NavIcon = VexUI.Themes.Dark.Muted
+VexUI.Themes.Dark.NavIcon = Color3.fromRGB(178,177,195)
 VexUI.Themes.Dark.Slider = {Track = Color3.fromRGB(36,36,43), ValueText = VexUI.Themes.Dark.Text}
 VexUI.Themes.Dark.GlassPanel = VexUI.Themes.Dark.ElementColor
 VexUI.Themes.Dark.GlassEdge = VexUI.Themes.Dark.Outline
@@ -3905,7 +3906,7 @@ function UI:_BuildWindow(Config, startup)
 
             local function RenderToggle(animate)
                 if knobTween then knobTween:Cancel() end
-                VexUI:AddThemeObject(ToggleV, {BackgroundColor3 = Val and (Window.Layout == "Compact" and "Text" or "Accent") or "Outline"})
+                VexUI:AddThemeObject(ToggleV, {BackgroundColor3 = Val and "Accent" or "Outline"})
                 local compact = Window.Layout == "Compact"
                 ToggleV.BackgroundTransparency = compact and (Val and 0 or 0.2) or (Val and 0.12 or 0.28)
                 if compact then VexUI:AddThemeObject(ToggleV.Frame, {BackgroundColor3=Val and "Background" or "Muted"}) end
@@ -6501,12 +6502,15 @@ function UI:_BuildWindow(Config, startup)
             button.Size = UDim2.fromOffset(showLabel and math.clamp(#state.Group * 7.5 + 54, 88, 160) or 44, 32)
             if self.SideBarWidth > 0 then button.Size=UDim2.fromOffset(146,38) end
             paintRail(button,selected)
-            Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.6 or 1}, 0.14)
-            Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.45 or 1}, 0.14)
-            VexUI:AddThemeObject(button, {BackgroundColor3 = "NavSelected|ElementColor"})
+            Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.25 or 1}, 0.14)
+            VexUI:AddThemeObject(button.UIStroke, {Color="Accent"})
+            Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.68 or 1}, 0.14)
+            VexUI:AddThemeObject(button, {BackgroundColor3 = selected and "NavSelected|ElementColor" or "NavHover|ElementColor"})
             state.Label.Visible = showLabel
+            state.Label.TextSize = self.SideBarWidth > 0 and 13 or 11
+            state.Label.Font = selected and Enum.Font.GothamSemibold or Enum.Font.GothamMedium
             VexUI:AddThemeObject(state.Label, {TextColor3 = selected and "Text" or "NavIcon|Text"})
-            self:SetGlyphTint(state.Glyph, selected and "Text" or "NavIcon|Text")
+            self:SetGlyphTint(state.Glyph, selected and "Accent" or "NavIcon|Text")
         end
         function Window:PaintDockTab(tab)
             local frame, title, selected = tab.NavigationFrame, tab.NavigationTitle, tab.Selected
@@ -6521,14 +6525,15 @@ function UI:_BuildWindow(Config, startup)
             end
             frame.ZIndex = 203
             frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
-            Utility:TweenObject(frame.UIStroke, {Transparency = not inHeader and selected and 0.45 or 1}, 0.14)
-            Utility:TweenObject(frame, {BackgroundTransparency = selected and 0 or tab.Hovered and 0.6 or 1}, 0.14)
-            VexUI:AddThemeObject(frame, {BackgroundColor3 = "NavSelected|ElementColor"})
+            VexUI:AddThemeObject(frame.UIStroke, {Color="Accent"})
+            Utility:TweenObject(frame.UIStroke, {Transparency = not inHeader and selected and 0.68 or 1}, 0.14)
+            Utility:TweenObject(frame, {BackgroundTransparency = selected and 0 or tab.Hovered and 0.25 or 1}, 0.14)
+            VexUI:AddThemeObject(frame, {BackgroundColor3 = selected and "NavSelected|ElementColor" or "NavHover|ElementColor"})
             title.Visible = showLabel
             title.TextTruncate = subpage and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
-            title.Text = tab.Title; title.TextSize = 11; title.TextTransparency = 0; title.ZIndex = 205
+            title.Text = tab.Title; title.TextSize = not subpage and self.SideBarWidth > 0 and 13 or 11; title.TextTransparency = 0; title.ZIndex = 205
             if not subpage then title.UIPadding.PaddingLeft = UDim.new(0,38) end
-            VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or (subpage and "Muted" or "NavIcon|Text")})
+            VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or "NavIcon|Text"})
             frame.TextButton.ZIndex = 207
             if tab.HomeIndicator then tab.HomeIndicator.Visible = false end
             if tab.ActiveRail then tab.ActiveRail.Visible = false end
@@ -6539,12 +6544,13 @@ function UI:_BuildWindow(Config, startup)
                     if tab.NavigationIcon then tab.NavigationIcon.Visible = false end
                 end
                 tab.DockGlyph.Position = inHeader and UDim2.new(0.5,-9,0.5,-9) or UDim2.new(0,10,0.5,-10)
-                self:SetGlyphTint(tab.DockGlyph, inHeader and "ToolbarIcon|Text" or (selected and "Text" or "NavIcon|Text"))
+                self:SetGlyphTint(tab.DockGlyph, inHeader and "ToolbarIcon|Text" or (selected and "Accent" or "NavIcon|Text"))
             elseif tab.NavigationIcon then
                 tab.NavigationIcon.ZIndex = 205
+                tab.NavigationIcon.ImageTransparency = 0
                 tab.NavigationIcon.Position = UDim2.new(0,7,0.5,0)
                 tab.NavigationIcon.Size = UDim2.fromOffset(13,13)
-                VexUI:AddThemeObject(tab.NavigationIcon, {ImageColor3 = selected and "Text" or "Muted"})
+                VexUI:AddThemeObject(tab.NavigationIcon, {ImageColor3 = selected and "Accent" or "NavIcon|Text"})
             end
             if selected and subpage then self.NavigationSections[tab.NavigationGroup].SelectedTab = tab end
         end
