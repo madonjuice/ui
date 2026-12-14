@@ -1358,7 +1358,7 @@ function UI:_BuildWindow(Config, startup)
         error(failure,0)
     end
     if startup then startup:Stage("Loading modules",0.5,"Applying features and controls") end
-    local windowBackgroundTransparency = Config.Layout == "Compact" and 0.08 or 0
+    local windowBackgroundTransparency = Config.Layout == "Compact" and 0.12 or 0
     local Window = {
         Name = Config.Name or "VexUI",
         Language = VexUI.Language,
@@ -5918,7 +5918,7 @@ function UI:_BuildWindow(Config, startup)
         if appearance then appearance:Destroy(); appearance = nil; return end
         appearance = VexUI:Create("TextButton", {
             Name = "Appearance", Parent = floatingPanels, Text = "", Active = true,
-            Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 0.08,
+            Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = Window.Layout == "Compact" and Window.TransparencyNum or 0.08,
             ZIndex = 1200, ThemeID = {BackgroundColor3 = "Background"},
         }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 16)})})
         DockPanel(appearance, false, 400, 388)
@@ -6666,6 +6666,57 @@ function UI:_BuildWindow(Config, startup)
     function Window:WhenReady(callback)
         if self.Loading then table.insert(readyCallbacks, callback) else task.defer(callback) end
     end
+
+    -- Keep the startup badge independent of the regular notification stack and window drag.
+    function Window:ShowStartupBadge(caption, brand, glyph)
+        if self.StartupBadgeShown then return end
+        self.StartupBadgeShown = true
+        self:WhenReady(function()
+            if not windowAlive or not UIScreen.Parent then return end
+            local small = UserInputService.TouchEnabled
+            local margin = small and 12 or 18
+            local height = small and 48 or 58
+            local tileSize = small and 34 or 40
+            local textLeft = small and 51 or 61
+            local badge = VexUI:Create("CanvasGroup", {
+                Name = "StartupBadge", Parent = UIScreen, AnchorPoint = Vector2.new(1,1),
+                Position = UDim2.new(1,-margin,1,16-margin),
+                Size = UDim2.fromOffset(small and 162 or 190,height),
+                BackgroundTransparency = 0.09, GroupTransparency = 1, BorderSizePixel = 0,
+                Active = false, Selectable = false, ZIndex = 2100, ThemeID = {BackgroundColor3="Background"},
+            }, {
+                VexUI:Create("UICorner", {CornerRadius=UDim.new(0,small and 14 or 17)}),
+                VexUI:Create("UIStroke", {Thickness=1, Transparency=0.66, ThemeID={Color="Accent"}}),
+            })
+            local tile = VexUI:Create("Frame", {
+                Name = "Emblem", Parent = badge, Size = UDim2.fromOffset(tileSize,tileSize),
+                Position = UDim2.fromOffset((height-tileSize)/2,(height-tileSize)/2),
+                BackgroundTransparency = 0.84, BorderSizePixel = 0, ZIndex = 2101,
+                ThemeID = {BackgroundColor3="Accent"},
+            }, {VexUI:Create("UICorner", {CornerRadius=UDim.new(0,small and 10 or 12)})})
+            CreateControlIcon(tile,glyph,small and 20 or 24,2102,"Accent")
+            VexUI:Create("TextLabel", {
+                Name = "Caption", Parent = badge, Text = caption, BackgroundTransparency = 1,
+                Position = UDim2.new(0,textLeft,0.5,small and -15 or -18), Size = UDim2.new(1,-textLeft-6,0,15),
+                TextSize = small and 10 or 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left,
+                ZIndex = 2102, ThemeID = {TextColor3="Muted"},
+            })
+            VexUI:Create("TextLabel", {
+                Name = "Brand", Parent = badge, Text = brand, BackgroundTransparency = 1,
+                Position = UDim2.new(0,textLeft,0.5,-2), Size = UDim2.new(1,-textLeft-6,0,20),
+                TextSize = small and 13 or 15, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
+                ZIndex = 2102, ThemeID = {TextColor3="Text"},
+            })
+            Utility:TweenObject(badge, {Position=UDim2.new(1,-margin,1,-margin), GroupTransparency=0},
+                0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+            task.delay(4, function()
+                if not badge.Parent then return end
+                Utility:TweenObject(badge, {Position=UDim2.new(1,-margin,1,10-margin), GroupTransparency=1}, 0.2)
+                task.delay(0.2, function() if badge.Parent then badge:Destroy() end end)
+            end)
+        end)
+    end
+
     local function finishLoading()
         Window.Loading = false
         local callbacks = readyCallbacks
