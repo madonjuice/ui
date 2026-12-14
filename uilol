@@ -6341,8 +6341,9 @@ function UI:_BuildWindow(Config, startup)
         local sideRule = VexUI:Create("Frame",{Parent=Main,BorderSizePixel=0,BackgroundTransparency=0.55,
             Size=UDim2.new(0,1,1,-20),ZIndex=200,ThemeID={BackgroundColor3="Outline"}})
         function Window:LayoutCompactHeader()
-            local wide = self.Size.X.Offset >= 660
-            self.SideBarWidth = wide and 164 or 0
+            local compactTouch = UserInputService.TouchEnabled and self.Size.X.Offset < 660
+            local wide = compactTouch or self.Size.X.Offset >= 660
+            self.SideBarWidth = compactTouch and 118 or (wide and 164 or 0)
             self.DockHeight = wide and 0 or 46
             sideRule.Visible = wide
             sideRule.Position = UDim2.fromOffset(self.SideBarWidth,10)
@@ -6352,7 +6353,7 @@ function UI:_BuildWindow(Config, startup)
             TitleLabel.Size = UDim2.fromOffset(0,0)
             self:LayoutHeaderUtilities()
             searchButton.Position = wide and UDim2.fromOffset(8,56) or UDim2.new(1,-100,0,12)
-            searchButton.Size = wide and UDim2.fromOffset(148,34) or UDim2.fromOffset(26,28)
+            searchButton.Size = wide and UDim2.fromOffset(self.SideBarWidth-16,34) or UDim2.fromOffset(26,28)
             searchButton.BackgroundTransparency = wide and 0 or 1
             local lens = searchButton:FindFirstChildOfClass("ImageLabel")
             if lens then lens.Position = wide and UDim2.new(0,10,0.5,-9) or UDim2.new(0.5,-9,0.5,-9) end
@@ -6367,7 +6368,7 @@ function UI:_BuildWindow(Config, startup)
                 local dock = self.DockNavigation
                 Main.DockRule.Visible = not wide
                 dock.Position = wide and UDim2.fromOffset(6,108) or UDim2.new(0,10,1,-40)
-                dock.Size = wide and UDim2.new(0,154,1,-120) or UDim2.new(1,-20,0,34)
+                dock.Size = wide and UDim2.new(0,self.SideBarWidth-8,1,-120) or UDim2.new(1,-20,0,34)
                 dock.AutomaticCanvasSize = wide and Enum.AutomaticSize.Y or Enum.AutomaticSize.X
                 dock.ScrollingDirection = wide and Enum.ScrollingDirection.Y or Enum.ScrollingDirection.X
                 dock.UIListLayout.FillDirection = wide and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
@@ -6403,11 +6404,16 @@ function UI:_BuildWindow(Config, startup)
         Window.SubNavigation.UIListLayout.Padding = UDim.new(0,3)
         Window.SubNavigation.ScrollBarThickness = 0
         local pageHeight = UserInputService.TouchEnabled and 32 or 26
+        local shortTitles = {["Leg Reach"]="Leg", ["Leg Reach Settings"]="Leg settings",
+            ["Leg Reach 2"]="Leg 2", ["Arm Reach"]="Arm", ["Moss Stuff"]="Moss",
+            ["Skyes/Misc"]="Misc", ["Gamepasses"]="Passes"}
         function Window:FitPageTabs(group)
             local available = self.Size.X.Offset - self.SideBarWidth - 24
             local pages, total = {}, 9
             for _,page in ipairs(self.TabList) do
                 if group and page.NavigationGroup == group then
+                    page.ShortTitle = available < 445 and shortTitles[page.Title] or nil
+                    page.NavigationTitle.Text = page.ShortTitle or page.Title
                     local label = page.NavigationTitle.Text
                     if page.MeasuredLabel ~= label then
                         page.MeasuredLabel = label
@@ -6486,16 +6492,18 @@ function UI:_BuildWindow(Config, startup)
         end
         function Window:PaintDockSection(state)
             local button, selected = state.Header, state.Expanded
-            local showLabel = selected or self.Size.X.Offset >= 600
+            local showLabel = selected or self.SideBarWidth > 0 or self.Size.X.Offset >= 600
             button.Text = ""
             button.Size = UDim2.fromOffset(showLabel and math.clamp(#state.Group * 7.5 + 54, 88, 160) or 44, 32)
-            if self.SideBarWidth > 0 then button.Size=UDim2.fromOffset(146,32) end
+            if self.SideBarWidth > 0 then button.Size=UDim2.fromOffset(self.SideBarWidth-18,32) end
             Utility:TweenObject(button, {BackgroundTransparency = selected and 0 or state.Hovered and 0.25 or 1}, 0.14)
             VexUI:AddThemeObject(button.UIStroke, {Color="Outline"})
             Utility:TweenObject(button.UIStroke, {Transparency = selected and 0.8 or 1}, 0.14)
             VexUI:AddThemeObject(button, {BackgroundColor3 = selected and "NavSelected|ElementColor" or "NavHover|ElementColor"})
             state.Label.Visible = showLabel
-            state.Label.TextSize = self.SideBarWidth > 0 and 12 or 11
+            state.Label.TextSize = self.SideBarWidth >= 164 and 12 or 11
+            state.Label.Position = UDim2.fromOffset(self.SideBarWidth == 118 and 32 or 38,0)
+            state.Label.Size = UDim2.new(1,self.SideBarWidth == 118 and -34 or -46,1,0)
             state.Label.Font = Enum.Font.Gotham
             VexUI:AddThemeObject(state.Label, {TextColor3 = selected and "Text" or "NavIcon|Text"})
             self:SetGlyphTint(state.Glyph, selected and "Text" or "NavIcon|Text")
@@ -6503,12 +6511,12 @@ function UI:_BuildWindow(Config, startup)
         function Window:PaintDockTab(tab)
             local frame, title, selected = tab.NavigationFrame, tab.NavigationTitle, tab.Selected
             local subpage, inHeader = tab.NavigationGroup ~= nil, tab.Pinned
-            local showLabel = not inHeader and (subpage or selected or self.Size.X.Offset >= 600)
+            local showLabel = not inHeader and (subpage or selected or self.SideBarWidth > 0 or self.Size.X.Offset >= 600)
             local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 7.5 + 54, 88, 216) or 44)
             if subpage then width = tab.PageTabWidth or width end
             frame.Size = UDim2.fromOffset(width, subpage and pageHeight or inHeader and 28 or 32)
             if not subpage and not inHeader then
-                if self.SideBarWidth > 0 then frame.Size=UDim2.fromOffset(146,32) end
+                if self.SideBarWidth > 0 then frame.Size=UDim2.fromOffset(self.SideBarWidth-18,32) end
             end
             frame.ZIndex = 203
             frame.UICorner.CornerRadius = UDim.new(0, inHeader and 6 or 8)
@@ -6519,7 +6527,7 @@ function UI:_BuildWindow(Config, startup)
             title.Visible = showLabel
             title.Font = Enum.Font.Gotham
             title.TextTruncate = subpage and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
-            title.Text = tab.Title; title.TextSize = not subpage and self.SideBarWidth > 0 and 12 or 11; title.TextTransparency = 0; title.ZIndex = 205
+            title.Text = tab.ShortTitle or tab.Title; title.TextSize = not subpage and self.SideBarWidth > 0 and 12 or 11; title.TextTransparency = 0; title.ZIndex = 205
             if not subpage then title.UIPadding.PaddingLeft = UDim.new(0,38) end
             VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or "NavIcon|Text"})
             frame.TextButton.ZIndex = 207
