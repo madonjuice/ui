@@ -100,14 +100,14 @@ VexUI.DefaultProps = {
 VexUI.Themes = {
     Dark = {
         Name = "Dark",
-        Background = Color3.fromRGB(19,19,22),
-        SideBar = Color3.fromRGB(19,19,22),
-        Text = Color3.fromRGB(244,244,248),
-        ElementColor = Color3.fromRGB(25,25,29),
-        Outline = Color3.fromRGB(42,42,49),
-        Placeholder = Color3.fromRGB(33,33,39),
-        IconColor = Color3.fromRGB(232,232,240),
-        Accent = Color3.fromRGB(139,135,249),
+        Background = Color3.fromRGB(0,0,0),
+        SideBar = Color3.fromRGB(0,0,0),
+        Text = Color3.fromRGB(245,245,245),
+        ElementColor = Color3.fromRGB(16,16,16),
+        Outline = Color3.fromRGB(44,44,44),
+        Placeholder = Color3.fromRGB(26,26,26),
+        IconColor = Color3.fromRGB(232,232,232),
+        Accent = Color3.fromRGB(169,112,255),
     },
     Light = {
         Name = "Light",
@@ -161,7 +161,6 @@ Palette("Black & Yellow", "080808", "141414", "fffbe6", "ffd600")
 -- Semantic colors keep custom themes compatible with the component palette.
 for name, theme in pairs(VexUI.Themes) do
     theme.Accent = theme.Accent or ({
-        Dark = Color3.fromRGB(255, 255, 255),
         Light = Color3.fromRGB(20, 116, 92),
         Forest = Color3.fromRGB(158, 207, 139),
         Amethyst = Color3.fromRGB(188, 163, 235),
@@ -180,12 +179,12 @@ for name, theme in pairs(VexUI.Themes) do
 end
 
 VexUI.Themes.Dark.CardHeader = VexUI.Themes.Dark.Background
-VexUI.Themes.Dark.NavSelected = Color3.fromRGB(41,41,46)
-VexUI.Themes.Dark.Control = Color3.fromRGB(34,34,40)
-VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(49,49,57)
-VexUI.Themes.Dark.Muted = Color3.fromRGB(153,153,172)
-VexUI.Themes.Dark.NavIcon = Color3.fromRGB(178,177,195)
-VexUI.Themes.Dark.Slider = {Track = Color3.fromRGB(36,36,43), ValueText = VexUI.Themes.Dark.Text}
+VexUI.Themes.Dark.NavSelected = Color3.fromRGB(36,36,36)
+VexUI.Themes.Dark.Control = Color3.fromRGB(28,28,28)
+VexUI.Themes.Dark.ControlOutline = Color3.fromRGB(50,50,50)
+VexUI.Themes.Dark.Muted = Color3.fromRGB(163,163,163)
+VexUI.Themes.Dark.NavIcon = Color3.fromRGB(186,186,186)
+VexUI.Themes.Dark.Slider = {Track = Color3.fromRGB(40,40,40), ValueText = VexUI.Themes.Dark.Text}
 VexUI.Themes.Dark.GlassPanel = VexUI.Themes.Dark.ElementColor
 VexUI.Themes.Dark.GlassEdge = VexUI.Themes.Dark.Outline
 VexUI.Themes.Carbon.SideBar = Color3.fromRGB(25, 25, 28)
@@ -1972,6 +1971,7 @@ function UI:_BuildWindow(Config, startup)
         end
         return icon
     end
+    local headerIconSize = Window.Layout == "Compact" and 16 or 18
     local function HeaderButton(name, icon, offset, callback)
         local button = VexUI:Create("ImageButton", {
             Name = name, Parent = Main, Image = "",
@@ -1982,7 +1982,7 @@ function UI:_BuildWindow(Config, startup)
             ThemeID = { BackgroundColor3 = "ElementColor", ImageColor3 = "Muted" },
         }, { VexUI:Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
         })
-        CreateControlIcon(button, icon, 18, 202, "ToolbarIcon|Text")
+        CreateControlIcon(button, icon, headerIconSize, 202, "ToolbarIcon|Text")
         button.MouseEnter:Connect(function()
             Utility:TweenObject(button, {BackgroundTransparency = 0}, 0.12)
         end)
@@ -6315,8 +6315,14 @@ function UI:_BuildWindow(Config, startup)
         function Window:SetGlyphTint(icon, role)
             if icon then VexUI:AddThemeObject(icon, {ImageColor3 = role}) end
         end
+        local utilitySize = UserInputService.TouchEnabled and 28 or 26
+        local utilityGap = UserInputService.TouchEnabled and 4 or 2
         function Window:SetControlIcon(button, glyph, role, size)
             if not button then return end
+            -- Panel owners can replace their glyph after creation. Keep the toolbar uniform.
+            if self.HeaderUtilities and button.Parent == self.HeaderUtilities then
+                size = headerIconSize
+            end
             for _, child in ipairs(button:GetChildren()) do
                 if child:IsA("ImageLabel") or child.Name == "AeroIcon" or child.Name == "ControlIcon" or child.Name == "AeroHeaderIcon" then child:Destroy() end
             end
@@ -6329,7 +6335,7 @@ function UI:_BuildWindow(Config, startup)
             Size = UDim2.fromOffset(0, 28), ZIndex = 203}, {
             VexUI:Create("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal,
                 VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
-                Padding = UDim.new(0, 4)}),
+                Padding = UDim.new(0, utilityGap)}),
         })
         local searchButton = Main:FindFirstChild("SearchButton")
         function Window:LayoutHeaderUtilities()
@@ -6337,7 +6343,7 @@ function UI:_BuildWindow(Config, startup)
             for _, button in ipairs(self.HeaderUtilities:GetChildren()) do
                 if button:IsA("GuiObject") and button.Visible then count += 1 end
             end
-            local width = count * 28 + math.max(0, count - 1) * 4
+            local width = count * utilitySize + math.max(0, count - 1) * utilityGap
             self.HeaderUtilities.Size = UDim2.fromOffset(width, 28)
             self.HeaderUtilities.Position = UDim2.new(0.5, 0, 0, 12)
             return self.Size.X.Offset / 2 - width / 2
@@ -6374,7 +6380,11 @@ function UI:_BuildWindow(Config, startup)
             searchButton.Size = wide and UDim2.fromOffset(self.SideBarWidth-16,compactTouch and 30 or 32) or UDim2.fromOffset(26,28)
             searchButton.BackgroundTransparency = wide and 0.18 or 1
             local lens = searchButton:FindFirstChildOfClass("ImageLabel")
-            if lens then lens.Position = wide and UDim2.new(0,10,0.5,-9) or UDim2.new(0.5,-9,0.5,-9) end
+            if lens then
+                local size = wide and 18 or headerIconSize
+                lens.Size = UDim2.fromOffset(size,size)
+                lens.Position = wide and UDim2.new(0,10,0.5,-size/2) or UDim2.new(0.5,-size/2,0.5,-size/2)
+            end
             CloseBtn.Position = UDim2.new(1, -36, 0, 12)
             MinBtn.Position = UDim2.new(1, -66, 0, 12)
             CloseBtn.Size = UDim2.fromOffset(24, 28)
@@ -6500,10 +6510,10 @@ function UI:_BuildWindow(Config, startup)
             if button then
                 button.Parent = Window.HeaderUtilities
                 button.LayoutOrder = spec[3]
-                button.Size = UDim2.fromOffset(28, 28)
+                button.Size = UDim2.fromOffset(utilitySize, utilitySize)
                 button.ZIndex = 204
                 button.Visible = true
-                Window:SetControlIcon(button, ({AppearanceButton="palette", SettingsButton="settings", DiscordButton="geist:logo-discord"})[spec[1]], "ToolbarIcon|Text", 18)
+                Window:SetControlIcon(button, ({AppearanceButton="palette", SettingsButton="settings", DiscordButton="geist:logo-discord"})[spec[1]], "ToolbarIcon|Text")
                 Window:AttachDockHint(button, spec[2])
             end
         end
@@ -6566,9 +6576,9 @@ function UI:_BuildWindow(Config, startup)
             local frame, title, selected = tab.NavigationFrame, tab.NavigationTitle, tab.Selected
             local subpage, inHeader = tab.NavigationGroup ~= nil, tab.Pinned
             local showLabel = not inHeader and (subpage or selected or self.SideBarWidth > 0 or self.Size.X.Offset >= 600)
-            local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 7.5 + 54, 88, 216) or 44)
+            local width = inHeader and utilitySize or (showLabel and math.clamp(#tab.Title * 7.5 + 54, 88, 216) or 44)
             if subpage then width = tab.PageTabWidth or width end
-            frame.Size = UDim2.fromOffset(width, subpage and (pageHeight - 2 * tabInset) or inHeader and 28 or 32)
+            frame.Size = UDim2.fromOffset(width, subpage and (pageHeight - 2 * tabInset) or inHeader and utilitySize or 32)
             frame.ZIndex = 203
             frame.UICorner.CornerRadius = UDim.new(0, subpage and 7 or inHeader and 6 or 8)
             frame.UIStroke.Transparency = 1
@@ -6590,11 +6600,11 @@ function UI:_BuildWindow(Config, startup)
             if not subpage then
                 if not tab.DockGlyph then
                     if tab.HomeIcon then tab.DockGlyph = tab.HomeIcon
-                    else tab.DockGlyph = self:SetControlIcon(frame, inHeader and (tab.Title == "Configs" and "cloud" or "settings") or (tab.Icon or "home"), inHeader and "ToolbarIcon|Text" or "NavIcon|Text", inHeader and 18 or 20) end
+                    else tab.DockGlyph = self:SetControlIcon(frame, inHeader and (tab.Title == "Configs" and "cloud" or "settings") or (tab.Icon or "home"), inHeader and "ToolbarIcon|Text" or "NavIcon|Text", inHeader and headerIconSize or 20) end
                     if tab.NavigationIcon then tab.NavigationIcon.Visible = false end
                 end
                 if inHeader then
-                    tab.DockGlyph.Position = UDim2.new(0.5,-9,0.5,-9)
+                    tab.DockGlyph.Position = UDim2.new(0.5,-headerIconSize/2,0.5,-headerIconSize/2)
                     self:SetGlyphTint(tab.DockGlyph, "ToolbarIcon|Text")
                 else
                     paintRailItem(tab, frame, tab.DockGlyph, selected)
@@ -6622,16 +6632,13 @@ function UI:_BuildWindow(Config, startup)
         function Window:LayoutSidebar() self:LayoutCompactHeader() end
         function Window:AddSidebarAction(options)
             local button = VexUI:Create("TextButton", {Name = options.Name .. "Action", Parent = self.HeaderUtilities,
-                Size = UDim2.fromOffset(28, 28), LayoutOrder = options.Order or 910,
+                Size = UDim2.fromOffset(utilitySize, utilitySize), LayoutOrder = options.Order or 910,
                 Text = "", BackgroundTransparency = 1, AutoButtonColor = false, ZIndex = 204,
                 ThemeID = {BackgroundColor3 = "ElementColor"}},
                 {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 7)})})
-            VexUI:Create("ImageLabel", {Parent = button, Image = GetIcon(options.Icon or "message-circle"),
-                Position = UDim2.new(0.5, -7, 0.5, -7), Size = UDim2.fromOffset(14, 14),
-                BackgroundTransparency = 1, ZIndex = 205, ThemeID = {ImageColor3 = "Muted"}})
             VexUI:Create("TextLabel", {Name = "SidebarActionLabel", Parent = button, Text = options.Name,
                 Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), ZIndex = 205})
-            self:SetControlIcon(button, options.Icon or "messages-square", "ToolbarIcon|Text", 18)
+            self:SetControlIcon(button, options.Icon or "messages-square", "ToolbarIcon|Text")
             button.Activated:Connect(options.Callback)
             button.MouseEnter:Connect(function() Utility:TweenObject(button, {BackgroundTransparency=0}, 0.12) end)
             button.MouseLeave:Connect(function() Utility:TweenObject(button, {BackgroundTransparency=1}, 0.12) end)
