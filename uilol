@@ -4122,7 +4122,7 @@ function UI:_BuildWindow(Config, startup)
             if Window.Layout == "Compact" then
                 thumb.UICorner.CornerRadius = UDim.new(1, 0)
                 thumb.UIStroke.Enabled = false
-                VexUI:AddThemeObject(fill,{BackgroundColor3="Text"})
+                VexUI:AddThemeObject(thumb,{BackgroundColor3="Accent"})
             end
             local value = NormalizeValue(Slider.Value.Default)
             local destroyed, editing = false, false
@@ -6381,26 +6381,36 @@ function UI:_BuildWindow(Config, startup)
         Window.PinnedNavigation = Window.HeaderUtilities
         Window.SubNavigation = horizontalList("PageTabs", UDim2.new(0, 12, 0, Window.Topbar.Height + 10), UDim2.new(1, -24, 0, 32))
         Window.SubNavigation.Visible = false
-        Window.SubNavigation.UIListLayout.Wraps = true
-        Window.SubNavigation.UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+        Window.SubNavigation.UIListLayout.Wraps = false
+        Window.SubNavigation.UIListLayout.Padding = UDim.new(0,3)
         Window.SubNavigation.ScrollBarThickness = 0
-        Window.SubNavigation.AutomaticCanvasSize = Enum.AutomaticSize.None
-        Window.SubNavigation.ScrollingEnabled = false
+        local pageHeight = UserInputService.TouchEnabled and 32 or 28
         function Window:FitPageTabs(group)
-            local count = 0
-            for _,page in ipairs(self.TabList) do
-                if group and page.NavigationGroup == group then count += 1 end
-            end
             local available = self.Size.X.Offset - self.SideBarWidth - 24
-            local columns = math.max(1,math.min(count,math.floor((available-4)/140)))
-            local width = math.floor((available - 9 - (columns-1)*5)/columns)
-            self.PageTabHeight = math.max(0,math.ceil(count/columns)*37-5)
-            self.SubNavigation.Size = UDim2.fromOffset(available,self.PageTabHeight)
+            local pages, total = {}, 9
             for _,page in ipairs(self.TabList) do
                 if group and page.NavigationGroup == group then
-                    page.PageTabWidth = width
-                    page.NavigationFrame.Size = UDim2.fromOffset(width,32)
+                    local label = page.NavigationTitle.Text
+                    if page.MeasuredLabel ~= label then
+                        page.MeasuredLabel = label
+                        page.LabelWidth = math.ceil(game:GetService("TextService"):GetTextSize(
+                            label, 11, Enum.Font.GothamMedium, Vector2.new(4096,32)).X) + 3
+                    end
+                    total += page.LabelWidth + 34 + (#pages > 0 and 3 or 0)
+                    table.insert(pages,page)
                 end
+            end
+            self.PageTabHeight = group and pageHeight or 0
+            self.SubNavigation.Size = UDim2.fromOffset(available,self.PageTabHeight)
+            local icons = total <= available
+            local used = total - (icons and 0 or 24 * #pages)
+            local extra = math.clamp(math.floor((available-used)/math.max(1,#pages)),0,8)
+            for _,page in ipairs(pages) do
+                page.PageTabWidth = page.LabelWidth + (icons and 34 or 10) + extra
+                page.NavigationFrame.Size = UDim2.fromOffset(page.PageTabWidth,pageHeight)
+                page.NavigationTitle.UIPadding.PaddingLeft = UDim.new(0,icons and 25 or 5)
+                page.NavigationTitle.UIPadding.PaddingRight = UDim.new(0,icons and 8 or 5)
+                if page.NavigationIcon then page.NavigationIcon.Visible = icons end
             end
         end
         local hint = VexUI:Create("TextLabel", {Name = "TabHint", Parent = Main, Visible = false,
@@ -6486,7 +6496,7 @@ function UI:_BuildWindow(Config, startup)
             local showLabel = not inHeader and (subpage or selected or self.Size.X.Offset >= 600)
             local width = inHeader and 28 or (showLabel and math.clamp(#tab.Title * 7.5 + 54, 88, 216) or 44)
             if subpage then width = tab.PageTabWidth or width end
-            frame.Size = UDim2.fromOffset(width, inHeader and 28 or 32)
+            frame.Size = UDim2.fromOffset(width, subpage and pageHeight or inHeader and 28 or 32)
             if not subpage and not inHeader then
                 if self.SideBarWidth > 0 then frame.Size=UDim2.fromOffset(146,38) end
                 paintRail(frame,selected)
@@ -6499,7 +6509,7 @@ function UI:_BuildWindow(Config, startup)
             title.Visible = showLabel
             title.TextTruncate = subpage and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
             title.Text = tab.Title; title.TextSize = 11; title.TextTransparency = 0; title.ZIndex = 205
-            title.UIPadding.PaddingLeft = UDim.new(0, subpage and 34 or 38)
+            if not subpage then title.UIPadding.PaddingLeft = UDim.new(0,38) end
             VexUI:AddThemeObject(title, {TextColor3 = selected and "Text" or (subpage and "Muted" or "NavIcon|Text")})
             frame.TextButton.ZIndex = 207
             if tab.HomeIndicator then tab.HomeIndicator.Visible = false end
@@ -6514,7 +6524,8 @@ function UI:_BuildWindow(Config, startup)
                 self:SetGlyphTint(tab.DockGlyph, inHeader and "ToolbarIcon|Text" or (selected and "Text" or "NavIcon|Text"))
             elseif tab.NavigationIcon then
                 tab.NavigationIcon.ZIndex = 205
-                tab.NavigationIcon.Position = UDim2.new(0,12,0.5,0)
+                tab.NavigationIcon.Position = UDim2.new(0,7,0.5,0)
+                tab.NavigationIcon.Size = UDim2.fromOffset(13,13)
                 VexUI:AddThemeObject(tab.NavigationIcon, {ImageColor3 = selected and "Text" or "Muted"})
             end
             if selected and subpage then self.NavigationSections[tab.NavigationGroup].SelectedTab = tab end
